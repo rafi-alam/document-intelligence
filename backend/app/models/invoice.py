@@ -1,7 +1,8 @@
 """Invoices that the language model found, and the record of how they were found.
 
 These rows are what the system read. They are never changed afterwards; what the checks find
-and what a person corrects is stored separately.
+and what a person corrects is stored separately. Use Invoice.current_value to read a value with its
+correction.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, IdMixin
+from app.models.correction import Correction
 
 if TYPE_CHECKING:
     from app.models.validation import InvoiceValidation
@@ -91,7 +93,6 @@ class Invoice(IdMixin, Base):
         UniqueConstraint("extraction_id", "position"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso_code"),
         Index(None, "document_id"),
-        # Also finds copies of an invoice whose number is missing or misread.
         Index(None, "invoice_date", "total"),
     )
 
@@ -118,6 +119,33 @@ class Invoice(IdMixin, Base):
     validation: Mapped[InvoiceValidation | None] = relationship(
         back_populates="invoice", passive_deletes=True
     )
+    # Always loaded, so that no reader forgets them. They are few.
+    current_corrections: Mapped[list[Correction]] = relationship(
+        primaryjoin="and_(Invoice.id == Correction.invoice_id, Correction.is_current)",
+        viewonly=True,
+        lazy="selectin",
+    )
+
+    def correction_of(self, field: str, item: LineItem | None = None) -> Correction | None:
+        """The correction in force for a field of the invoice, or of one of its line items."""
+        item_id = item.id if item else None
+        for correction in self.current_corrections:
+            if correction.field == field and correction.line_item_id == item_id:
+                return correction
+        return None
+
+    def current_value(self, field: str, item: LineItem | None = None) -> Any:
+        """What a person entered, or else what the system read."""
+        row = item or self
+        if correction := self.correction_of(field, item):
+            return _parse(correction.corrected_value, type(row).__table__.c[field].type.python_type)
+        return getattr(row, field)
+
+
+def _parse(text: str | None, python_type: type) -> Any:
+    if text is None:
+        return None
+    return date.fromisoformat(text) if python_type is date else python_type(text)
 
 
 class LineItem(IdMixin, Base):

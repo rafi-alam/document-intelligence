@@ -14,7 +14,8 @@ flowchart LR
     Findings --> Status[Status of invoice and document]
 ```
 
-The checks never change an extracted value. They say what does not fit, not which value is right.
+The checks never change an extracted value. They say what does not fit, not which value is right. When
+a person [corrects a value](api.md#correcting), the checks run again and use the corrected one.
 
 ## Status
 

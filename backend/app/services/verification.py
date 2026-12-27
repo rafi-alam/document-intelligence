@@ -161,8 +161,8 @@ def _find_candidates(session: Session, document_id: uuid.UUID) -> list[tuple[uui
     length = func.least(func.length(own.number_key), func.length(other.number_key))
     same_date_and_total = (
         others.where(
-            other_invoice.invoice_date == invoice.invoice_date,
-            other_invoice.total == invoice.total,
+            other.invoice_date == own.invoice_date,
+            other.total == own.total,
             or_(
                 own.number_key.is_(None),
                 other.number_key.is_(None),

@@ -1,20 +1,31 @@
-"""Uploading, listing and reprocessing documents."""
+"""Uploading, reading and reprocessing documents. Finding them is in search.py."""
 
 import logging
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import BinaryIO
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Document, DocumentPage, Extraction, Invoice, ProcessingEvent, ProcessingJob
+from app.models import (
+    Correction,
+    Document,
+    DocumentPage,
+    Extraction,
+    Invoice,
+    ProcessingEvent,
+    ProcessingJob,
+)
 from app.models.enums import DocumentStatus, JobType
 from app.services.errors import (
+    CorrectionsWouldBeLostError,
     DocumentNotFoundError,
     ExtractionNotAllowedError,
+    FileMissingError,
     LlmNotConfiguredError,
     ReprocessNotAllowedError,
     ValidationNotAllowedError,
@@ -50,12 +61,15 @@ class DocumentService:
         enqueue: Enqueue,
         max_file_size_bytes: int,
         llm_enabled: bool = False,
+        user_id: uuid.UUID | None = None,
     ) -> None:
+        """user_id is the person who asks, for the history."""
         self._session = session
         self._storage = storage
         self._enqueue = enqueue
         self._max_file_size_bytes = max_file_size_bytes
         self._llm_enabled = llm_enabled
+        self._user_id = user_id
 
     def upload(self, filename: str | None, source: BinaryIO) -> UploadOutcome:
         name = clean_filename(filename)
@@ -106,7 +120,7 @@ class DocumentService:
         )
         return UploadOutcome(name, document)
 
-    def reprocess(self, document_id: uuid.UUID) -> Document:
+    def reprocess(self, document_id: uuid.UUID, discard_corrections: bool = False) -> Document:
         """Start again on a document that failed or needs review."""
         document = self._session.get(Document, document_id, with_for_update=True)
         if document is None:
@@ -115,6 +129,8 @@ class DocumentService:
             raise ReprocessNotAllowedError
         if document.status == DocumentStatus.FAILED and self._failed_in_validation(document):
             return self._start_validation(document)
+        if not discard_corrections:
+            self._check_nothing_corrected(document)
         if (
             document.status == DocumentStatus.FAILED
             and document.page_count is not None
@@ -135,7 +151,9 @@ class DocumentService:
         self._enqueue(job.id)
         return document
 
-    def extract_invoices(self, document_id: uuid.UUID) -> Document:
+    def extract_invoices(
+        self, document_id: uuid.UUID, discard_corrections: bool = False
+    ) -> Document:
         """Find the invoices, or find them again, in a document whose text is already read."""
         if not self._llm_enabled:
             raise LlmNotConfiguredError
@@ -145,6 +163,8 @@ class DocumentService:
         is_busy = document.status in (DocumentStatus.QUEUED, DocumentStatus.PROCESSING)
         if is_busy or document.page_count is None:
             raise ExtractionNotAllowedError
+        if not discard_corrections:
+            self._check_nothing_corrected(document)
         return self._start_extraction(document)
 
     def validate_invoices(self, document_id: uuid.UUID) -> Document:
@@ -159,6 +179,18 @@ class DocumentService:
         if not (is_settled or can_retry) or self.current_extraction(document_id) is None:
             raise ValidationNotAllowedError
         return self._start_validation(document)
+
+    def _check_nothing_corrected(self, document: Document) -> None:
+        """New invoices start without corrections, so a person has to agree to that."""
+        correction = self._session.scalar(
+            select(Correction.id)
+            .join(Invoice, Invoice.id == Correction.invoice_id)
+            .join(Extraction, Extraction.id == Invoice.extraction_id)
+            .where(Extraction.document_id == document.id, Extraction.is_current)
+            .limit(1)
+        )
+        if correction is not None:
+            raise CorrectionsWouldBeLostError
 
     def _failed_in_validation(self, document: Document) -> bool:
         job = self.latest_job(document.id)
@@ -235,19 +267,12 @@ class DocumentService:
             .limit(1)
         )
 
-    def list_documents(
-        self, page: int, page_size: int, status: DocumentStatus | None
-    ) -> tuple[Sequence[Document], int]:
-        query = select(Document)
-        if status is not None:
-            query = query.where(Document.status == status)
-        total = self._session.scalar(select(func.count()).select_from(query.subquery())) or 0
-        items = self._session.scalars(
-            query.order_by(Document.created_at.desc(), Document.id)
-            .limit(page_size)
-            .offset((page - 1) * page_size)
-        ).all()
-        return items, total
+    def file_path(self, document: Document) -> Path:
+        path = self._storage.path_for(document.storage_key)
+        if not path.is_file():
+            logger.error("Stored file is missing", extra={"document_id": document.id})
+            raise FileMissingError
+        return path
 
     def list_pages(
         self, document_id: uuid.UUID, page: int, page_size: int
@@ -295,6 +320,10 @@ class DocumentService:
     ) -> None:
         self._session.add(
             ProcessingEvent(
-                document_id=document.id, job_id=job.id, event_type=event_type, message=message
+                document_id=document.id,
+                job_id=job.id,
+                user_id=self._user_id,
+                event_type=event_type,
+                message=message,
             )
         )

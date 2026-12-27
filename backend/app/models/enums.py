@@ -39,12 +39,13 @@ class JobStatus(StrEnum):
 
 
 class FieldState(StrEnum):
-    """How sure the system is about one extracted field."""
+    """How sure the system is about one field."""
 
     FOUND = "found"
     MISSING = "missing"  # The document does not show it.
     UNREADABLE = "unreadable"  # It is there, but cannot be read.
     UNCERTAIN = "uncertain"  # A person has to check it.
+    CORRECTED = "corrected"  # A person entered or confirmed it. Never stored with the invoice.
 
 
 class ValidationStatus(StrEnum):
@@ -102,3 +103,8 @@ class ComparisonStatus(StrEnum):
     MISSING_IN_A = "missing_in_a"
     MISSING_IN_B = "missing_in_b"
     MISSING_IN_BOTH = "missing_in_both"
+
+
+class UserRole(StrEnum):
+    VIEWER = "viewer"  # Can look at everything and change nothing.
+    EDITOR = "editor"  # Can also upload, correct and process documents again.

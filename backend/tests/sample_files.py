@@ -20,6 +20,19 @@ INVOICE_ROWS = [
     ("Total", "1,437.50"),
 ]
 
+# The fields of an invoice that has nothing wrong with it, and the same as a row of a sheet.
+FIELDS = {
+    "invoice_number": "INV-20417",
+    "invoice_date": "2026-11-03",
+    "supplier_name": "Northwind Supplies Ltd",
+    "currency": "USD",
+    "subtotal": "1,250.00",
+    "tax": "187.50",
+    "total": "1,437.50",
+}
+COLUMNS = dict(zip(FIELDS, "ABCDEFG", strict=True))
+ROW = ["INV-20417", "2026-11-03", "Northwind Supplies Limited", "USD", 1250, 187.5, 1437.5]
+
 
 def _draw_invoice(page: pymupdf.Page, rows: list[tuple[str, str]] = INVOICE_ROWS) -> None:
     for index, (label, value) in enumerate(rows):

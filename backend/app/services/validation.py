@@ -101,13 +101,16 @@ class ValidationService:
         validations: list[dict[str, Any]] = []
         findings: list[dict[str, Any]] = []
         for invoice in invoices:
-            report = validate(to_record(invoice), self._options, today)
+            record = to_record(invoice)
+            report = validate(record, self._options, today)
             validations.append(
                 {
                     "invoice_id": invoice.id,
                     "checks": report.checks,
-                    "number_key": number_key(invoice.invoice_number),
-                    "supplier_key": name_key(invoice.supplier_name),
+                    "number_key": number_key(record.text("invoice_number")),
+                    "supplier_key": name_key(record.text("supplier_name")),
+                    "invoice_date": record.fields["invoice_date"].value,
+                    "total": record.amount("total"),
                 }
             )
             findings.extend(finding_rows(invoice.id, report.findings))

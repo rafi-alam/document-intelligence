@@ -104,7 +104,7 @@ def test_too_many_files(tmp_path, upload):
 
 
 @pytest.mark.parametrize("send_length", [True, False])
-def test_request_size_limit(database, send_length):
+def test_request_size_limit(add_user, send_length):
     app = create_app()
     for middleware in app.user_middleware:
         if middleware.cls is RequestSizeLimitMiddleware:
@@ -116,7 +116,9 @@ def test_request_size_limit(database, send_length):
     )
     content = body if send_length else iter([body[:600], body[600:]])
     response = TestClient(app).post(
-        URL, content=content, headers={"Content-Type": "multipart/form-data; boundary=x"}
+        URL,
+        content=content,
+        headers={"Content-Type": "multipart/form-data; boundary=x", **add_user()},
     )
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "request_too_large"
@@ -152,7 +154,7 @@ def test_list_is_paginated_and_filtered(tmp_path, client, upload, run_jobs):
 
 def test_errors_share_one_shape(client):
     missing = uuid.uuid4()
-    for path in ("", "/pages", "/history"):
+    for path in ("", "/pages", "/history", "/file", "/invoices"):
         response = client.get(f"{URL}/{missing}{path}")
         assert response.status_code == 404
         assert response.json()["error"]["code"] == "document_not_found"

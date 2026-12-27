@@ -6,64 +6,15 @@ from sqlalchemy import func, select, update
 
 from app.models import Extraction, Invoice, InvoiceValidation, ProcessingJob, Verification
 from app.models.enums import JobStatus, JobType
-from app.services.invoice_extraction import InvoiceExtractionService
-from tests.fake_model import FakeModel, invoice, invoices, sheet
-from tests.sample_files import digital_pdf, workbook
+from tests.fake_model import invoices
+from tests.sample_files import ROW, digital_pdf
 
 API = "/api/v1"
-FIELDS = {
-    "invoice_number": "INV-20417",
-    "invoice_date": "2026-11-03",
-    "supplier_name": "Northwind Supplies Ltd",
-    "currency": "USD",
-    "subtotal": "1,250.00",
-    "tax": "187.50",
-    "total": "1,437.50",
-}
-COLUMNS = dict(zip(FIELDS, "ABCDEFG", strict=True))
-ROW = ["INV-20417", "2026-11-03", "Northwind Supplies Limited", "USD", 1250, 187.5, 1437.5]
-
-
-@pytest.fixture
-def model(processing):
-    fake = FakeModel()
-    processing._invoice_extraction = InvoiceExtractionService(fake, part_characters=12_000)
-    return fake
 
 
 @pytest.fixture
 def llm_enabled():
     return True
-
-
-@pytest.fixture
-def add_pdf(tmp_path, upload, run_jobs, model):
-    """Process a PDF that shows FIELDS with these changes."""
-
-    def add(name="a.pdf", **changes):
-        fields = {**FIELDS, **changes}
-        fields = {key: value for key, value in fields.items() if value is not None}
-        rows = [(key, value) for key, value in fields.items()]
-        # The name makes the contents, and so the fingerprint, different.
-        path = digital_pdf(tmp_path / name, rows=[*rows, ("File", name)])
-        model.replies.append(invoices(invoice(**fields)))
-        document_id = upload(path).json()["results"][0]["document"]["id"]
-        run_jobs()
-        return document_id
-
-    return add
-
-
-@pytest.fixture
-def add_list(tmp_path, upload, run_jobs, model):
-    def add(*rows, name="list.xlsx"):
-        path = workbook(tmp_path / name, {"S": [list(FIELDS), *rows]})
-        model.replies.append(sheet("one_row_per_invoice", **COLUMNS))
-        document_id = upload(path).json()["results"][0]["document"]["id"]
-        run_jobs()
-        return document_id
-
-    return add
 
 
 @pytest.fixture

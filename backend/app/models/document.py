@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -18,11 +19,12 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, IdMixin, enum_column
 from app.models.enums import DocumentStatus, FileType, JobStatus, JobType, TextSource
+from app.models.user import User
 
 
 class Document(IdMixin, Base):
@@ -66,12 +68,24 @@ class DocumentPage(IdMixin, Base):
         UniqueConstraint("document_id", "page_number"),
         CheckConstraint("page_number > 0", name="page_number_positive"),
         CheckConstraint("ocr_confidence BETWEEN 0 AND 1", name="ocr_confidence_range"),
+        Index(None, "search_vector", postgresql_using="gin"),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
     page_number: Mapped[int]
     text_source: Mapped[TextSource] = mapped_column(enum_column(TextSource, "text_source"))
     content: Mapped[str] = mapped_column(Text)
+    # The words of the page, for keyword search. Punctuation separates words, so that INV-20417 is
+    # also found by 20417. PostgreSQL allows 1 MB of words, which the first 200,000 characters
+    # cannot exceed in practice.
+    search_vector: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(
+            r"to_tsvector('simple', regexp_replace(left(content, 200000), '[\W_]+', ' ', 'g'))",
+            persisted=True,
+        ),
+        deferred=True,
+    )
     ocr_confidence: Mapped[float | None]
     # Spreadsheets only. Rows look like {"row": 5, "cells": {"A": "INV-1", "C": 1500}}.
     sheet_name: Mapped[str | None] = mapped_column(String(255))
@@ -127,6 +141,8 @@ class ProcessingEvent(IdMixin, Base):
     job_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("processing_jobs.id", ondelete="SET NULL")
     )
+    # The person who asked for it. Null for what the system did by itself.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     event_type: Mapped[str] = mapped_column(String(64))
     message: Mapped[str] = mapped_column(Text)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
@@ -134,3 +150,9 @@ class ProcessingEvent(IdMixin, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
+
+    user: Mapped[User | None] = relationship(lazy="joined")
+
+    @property
+    def username(self) -> str | None:
+        return self.user.username if self.user else None

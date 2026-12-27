@@ -1,15 +1,15 @@
 """API entry point."""
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import documents, health, validation
+from app.api.dependencies import get_current_user
+from app.api.middleware import API_PREFIX, AuthenticationMiddleware
+from app.api.routes import auth, documents, health, invoices, statistics, validation
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware, RequestSizeLimitMiddleware
-
-API_PREFIX = "/api/v1"
 
 
 def create_app() -> FastAPI:
@@ -24,19 +24,24 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json" if show_docs else None,
     )
     # The last one added runs first.
+    app.add_middleware(AuthenticationMiddleware, settings=settings)
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.max_request_size_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Authorization", "Content-Type"],
+        allow_credentials=True,
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
-    app.include_router(documents.router, prefix=API_PREFIX)
-    app.include_router(validation.router, prefix=API_PREFIX)
+    app.include_router(auth.router, prefix=API_PREFIX)
+    for module in (documents, invoices, validation, statistics):
+        app.include_router(
+            module.router, prefix=API_PREFIX, dependencies=[Depends(get_current_user)]
+        )
     return app
 
 

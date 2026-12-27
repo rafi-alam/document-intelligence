@@ -2,12 +2,13 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import DocumentStatus, FileType, JobStatus, JobType, TextSource
 from app.schemas.common import ErrorDetail
+from app.services.search import FoundDocument
 
 
 class _FromDatabase(BaseModel):
@@ -30,6 +31,24 @@ class DocumentSummary(_FromDatabase):
     error_message: str | None
     created_at: datetime
     processed_at: datetime | None
+
+
+class PageMatchOut(_FromDatabase):
+    page_number: int
+    sheet_name: str | None
+    snippet: str | None = Field(description="Text around the first of the words")
+
+
+class FoundDocumentOut(DocumentSummary):
+    matches: list[PageMatchOut] = Field(
+        default=[], description="With q: the first pages, up to three, that hold the words"
+    )
+
+    @classmethod
+    def from_result(cls, result: FoundDocument) -> Self:
+        found = cls.model_validate(result.document)
+        found.matches = [PageMatchOut.model_validate(match) for match in result.matches]
+        return found
 
 
 class JobOut(_FromDatabase):
@@ -79,6 +98,7 @@ class EventOut(_FromDatabase):
     event_type: str
     message: str
     details: dict[str, Any] | None
+    username: str | None = Field(description="Null for what the system did by itself")
     created_at: datetime
 
 

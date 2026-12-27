@@ -35,8 +35,8 @@ class InvoiceReference(BaseModel):
             document_id=invoice.document_id,
             filename=filename,
             position=invoice.position,
-            invoice_number=invoice.invoice_number,
-            supplier_name=invoice.supplier_name,
+            invoice_number=invoice.current_value("invoice_number"),
+            supplier_name=invoice.current_value("supplier_name"),
         )
 
 

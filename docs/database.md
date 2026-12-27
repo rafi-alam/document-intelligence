@@ -1,7 +1,7 @@
 # Database
 
-These are the tables of tasks 1 to 3. Tasks 4 and 5 will add corrections and search data in their own
-migrations.
+These are the tables of tasks 1 to 4. Task 5 will add the data for semantic search in its own
+migration.
 
 ```mermaid
 erDiagram
@@ -18,6 +18,11 @@ erDiagram
     invoice_validations ||--o{ validation_findings : has
     invoices ||--o{ verifications : "is A or B in"
     verifications |o--o{ validation_findings : causes
+    invoices ||--o{ corrections : "is corrected by"
+    line_items |o--o{ corrections : "is corrected by"
+    users |o--o{ corrections : makes
+    users |o--o{ processing_events : "asks for"
+    users ||--o{ user_sessions : has
 
     documents {
         uuid id PK
@@ -44,6 +49,7 @@ erDiagram
         int page_number "unique within a document"
         string text_source "digital, embedded_ocr, ocr, spreadsheet"
         text content
+        tsvector search_vector "words of the text, for keyword search"
         float ocr_confidence "0 to 1, OCR only"
         string sheet_name "spreadsheets only"
         jsonb table_rows "spreadsheets only, with row and column"
@@ -70,6 +76,7 @@ erDiagram
         uuid id PK
         uuid document_id FK
         uuid job_id FK
+        uuid user_id FK "null for what the system did"
         string event_type
         text message
         jsonb details
@@ -129,6 +136,8 @@ erDiagram
         jsonb checks "passed, failed or not_checked for each sum"
         string number_key "simplified number, to find copies"
         text supplier_key "simplified name"
+        date invoice_date "as checked, corrections included"
+        numeric total "as checked, corrections included"
         timestamptz created_at
     }
     validation_findings {
@@ -157,12 +166,47 @@ erDiagram
         bool requires_review
         timestamptz created_at
     }
+    corrections {
+        uuid id PK
+        uuid invoice_id FK
+        uuid line_item_id FK "null for a field of the invoice"
+        string field
+        text previous_value
+        text corrected_value
+        text reason
+        bool is_current "the one in force, one for each field"
+        uuid user_id FK
+        timestamptz created_at
+    }
+    users {
+        uuid id PK
+        string username UK
+        string password_hash
+        string role "viewer, editor"
+        bool is_active
+        timestamptz created_at
+    }
+    user_sessions {
+        uuid id PK
+        uuid user_id FK
+        string token_sha256 UK
+        timestamptz created_at
+        timestamptz expires_at
+    }
+    sign_in_attempts {
+        uuid id PK
+        string username "as typed, may not exist"
+        timestamptz created_at
+    }
 ```
 
 A partial unique index allows only one queued or running job of each type per document.
 
 Rows in `invoices` and `line_items` are what the system read and are never changed. Running the
 extraction again adds a new run and keeps the old one.
+
+A corrected value is a row in `corrections`, and changing it again adds another row. Code reads values
+with `Invoice.current_value`, which gives the corrected value if there is one.
 
 Results of the checks are the opposite: they follow from the invoices and the settings, so checking
 again replaces them. The history of a document records each time it was checked.

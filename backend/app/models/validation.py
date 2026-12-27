@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Index,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -31,6 +34,8 @@ class InvoiceValidation(Base):
     """The outcome for one invoice. Checking it again replaces this row and its findings."""
 
     __tablename__ = "invoice_validations"
+    # Finds copies of an invoice whose number is missing or misread.
+    __table_args__ = (Index(None, "invoice_date", "total"),)
 
     invoice_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
@@ -43,9 +48,12 @@ class InvoiceValidation(Base):
     )
     # {"total": "passed", "tax": "not_checked", ...}
     checks: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    # Simplified number and name, to find other copies of the invoice quickly.
+    # The values that were checked, corrections included, to find other copies of the invoice
+    # quickly. Number and name are simplified.
     number_key: Mapped[str | None] = mapped_column(String(128), index=True)
     supplier_key: Mapped[str | None] = mapped_column(Text)
+    invoice_date: Mapped[date | None]
+    total: Mapped[Decimal | None] = mapped_column(Numeric())
     created_at: Mapped[CreatedAt] = mapped_column(index=True)
 
     invoice: Mapped[Invoice] = relationship(back_populates="validation")

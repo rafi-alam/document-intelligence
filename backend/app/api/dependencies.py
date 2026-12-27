@@ -1,13 +1,20 @@
 """Objects that FastAPI builds for each request."""
 
+from datetime import timedelta
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.api.middleware import API_PREFIX
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
+from app.models import User
+from app.services.authentication import AuthenticationService
+from app.services.corrections import CorrectionService
 from app.services.documents import DocumentService
+from app.services.search import SearchService
 from app.services.storage import FileStorage
 from app.services.validation_results import ValidationResultService
 from app.workers.queue import enqueue_job
@@ -15,18 +22,60 @@ from app.workers.queue import enqueue_job
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[Session, Depends(get_session)]
 
+# Only adds the Authorize button to /docs. AuthenticationMiddleware does the checking.
+_sign_in_form = OAuth2PasswordBearer(tokenUrl=f"{API_PREFIX}/auth/login", auto_error=False)
 
-def get_document_service(session: SessionDep, settings: SettingsDep) -> DocumentService:
+
+def get_current_user(request: Request, _: Annotated[str | None, Depends(_sign_in_form)]) -> User:
+    """Fails if AuthenticationMiddleware did not run."""
+    return request.state.user
+
+
+def _get_session_token(request: Request) -> str:
+    return request.state.session_token
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+SessionToken = Annotated[str, Depends(_get_session_token)]
+
+
+def get_authentication_service(session: SessionDep, settings: SettingsDep) -> AuthenticationService:
+    return AuthenticationService(session, timedelta(hours=settings.session_hours))
+
+
+AuthenticationServiceDep = Annotated[AuthenticationService, Depends(get_authentication_service)]
+
+
+def get_document_service(
+    session: SessionDep, settings: SettingsDep, user: CurrentUser
+) -> DocumentService:
     return DocumentService(
         session=session,
         storage=FileStorage(settings.upload_dir),
         enqueue=enqueue_job,
         max_file_size_bytes=settings.max_file_size_bytes,
         llm_enabled=settings.llm_enabled,
+        user_id=user.id,
     )
 
 
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
+
+
+def get_correction_service(
+    session: SessionDep, documents: DocumentServiceDep, user: CurrentUser
+) -> CorrectionService:
+    return CorrectionService(session, documents, user.id)
+
+
+CorrectionServiceDep = Annotated[CorrectionService, Depends(get_correction_service)]
+
+
+def get_search_service(session: SessionDep) -> SearchService:
+    return SearchService(session)
+
+
+SearchServiceDep = Annotated[SearchService, Depends(get_search_service)]
 
 
 def get_validation_result_service(session: SessionDep) -> ValidationResultService:

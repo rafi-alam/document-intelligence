@@ -11,7 +11,7 @@ from app.models.enums import FieldState, Severity, ValidationRule
 
 @dataclass(frozen=True, slots=True)
 class FieldRecord:
-    """One extracted field. The checks read it and never change it."""
+    """One extracted or corrected field. The checks read it and never change it."""
 
     value: FieldValue = None
     state: FieldState = FieldState.MISSING

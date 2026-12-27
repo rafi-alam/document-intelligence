@@ -71,6 +71,7 @@ def test_from_upload_to_structured_data(tmp_path, client, send, run_jobs, model)
             "sheet_name": None,
             "cell": None,
         },
+        "correction": None,
     }
     assert result["invoice_date"]["value"] == "2026-11-03"
     assert result["currency"]["value"] is None

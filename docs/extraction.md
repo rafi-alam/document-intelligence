@@ -40,7 +40,8 @@ and the evaluation (task 7) cover that.
   "text": "1,437.50",
   "reason": null,
   "source": {"page_number": 1, "quote": "Total\t1,437.50", "ocr_confidence": null,
-             "sheet_name": null, "cell": null}
+             "sheet_name": null, "cell": null},
+  "correction": null
 }
 ```
 
@@ -50,6 +51,7 @@ and the evaluation (task 7) cover that.
 | `missing` | The document does not show it. |
 | `unreadable` | It is there but cannot be read, such as a cell with `#REF!`. |
 | `uncertain` | A person has to check it. `value` may be null; `reason` says why. |
+| `corrected` | A person entered or confirmed it. `correction` holds what was extracted. See [API](api.md#correcting). |
 
 - Amounts are strings, so that no digit is lost.
 - `ocr_confidence` is measured by the OCR program. There is no confidence for digital text, and the

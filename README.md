@@ -10,12 +10,12 @@ language model, checks them, and compares them with each other. The results are 
 | 1. Document processing | Built |
 | 2. AI information extraction | Built; accuracy not measured yet (task 7) |
 | 3. Data validation | Built, with PDF to PDF and PDF to Excel comparison |
-| 4. Backend API | Upload, status, text, invoices, validation, history and reprocessing exist; the rest is not started |
-| 5. Database and search | Tables for tasks 1 to 3 exist; the rest is not started |
+| 4. Backend API | Built, with sign-in, search, manual corrections and reprocessing |
+| 5. Database and search | Tables, keyword search and filters exist; semantic search is not started |
 | 6. Frontend | Not started; use the API page below for now |
-| 7. Testing and evaluation | Tests for tasks 1 to 3 exist; the evaluation is not started |
+| 7. Testing and evaluation | Tests for tasks 1 to 4 exist; the evaluation is not started |
 
-There is no sign-in yet. The API therefore listens only on your own computer.
+The API listens only on your own computer. Before putting it on a network, add HTTPS in front of it.
 
 ## Start it (Windows PowerShell)
 
@@ -40,19 +40,31 @@ its products. Then:
 docker compose up --build --detach --wait
 ```
 
-The first start downloads and builds everything, so it can take several minutes. Then open
-<http://localhost:8000/docs>. To try it:
+The first start downloads and builds everything, so it can take several minutes. Then create your
+user, once. It asks for a password of at least 12 characters. Nothing appears while you type it:
 
-1. Open **POST /api/v1/documents**, choose **Try it out**, choose a file and
+```powershell
+docker compose exec api python -m app.cli create-user rafi
+```
+
+Open <http://localhost:8000/docs>. To try it:
+
+1. Choose **Authorize** at the top right, enter the user name and password, leave the other boxes
+   empty, choose **Authorize** again and then **Close**.
+2. Open **POST /api/v1/documents**, choose **Try it out**, choose a file and
    choose **Execute**. **Add string item** adds room for another file.
-2. Copy the `id` of a document from the answer.
-3. Open **GET /api/v1/documents/{document_id}**, paste the id and execute. `status` moves from
+3. Copy the `id` of a document from the answer.
+4. Open **GET /api/v1/documents/{document_id}**, paste the id and execute. `status` moves from
    `queued` to `processing` to `completed`, `needs_review` or `failed`.
-4. Open **GET /api/v1/documents/{document_id}/pages** the same way to see the text.
-5. Open **GET /api/v1/documents/{document_id}/invoices** to see the invoices.
-6. Open <http://localhost:8000/api/v1/validations> in the browser to see what the checks found in
+5. Open **GET /api/v1/documents/{document_id}/pages** the same way to see the text.
+6. Open **GET /api/v1/documents/{document_id}/invoices** to see the invoices.
+7. Open <http://localhost:8000/api/v1/validations> in the browser to see what the checks found in
    every invoice, and <http://localhost:8000/api/v1/verifications> to see invoices that appear in
    more than one place. No id is needed.
+8. Open **POST /api/v1/invoices/{invoice_id}/corrections** to correct a value. The `id` of an
+   invoice is in <http://localhost:8000/api/v1/invoices>.
+
+Searching and correcting are described in [API](docs/api.md).
 
 For documents that were uploaded before the key was set, run
 **POST /api/v1/documents/{document_id}/extraction** once.
@@ -63,6 +75,7 @@ For documents that were uploaded before the key was set, run
 | Read the worker's log | `docker compose logs worker --tail 50` |
 | Stop, and keep the data | `docker compose down` |
 | Apply changed code | `docker compose up --build --detach --wait` |
+| Set a new password | `docker compose exec api python -m app.cli set-password rafi` |
 
 In `docker compose ps -a`, `migrate` should say `Exited (0)`. It sets up the database and stops.
 
@@ -83,27 +96,29 @@ The tests use a separate database, so they do not touch your documents.
 ```text
 backend/
   app/
-    api/          HTTP: routes and what they depend on
-    core/         settings, logging, errors, request limits
+    api/          HTTP: routes, sign-in check and what the routes depend on
+    core/         settings, logging, errors, passwords, request limits
     db/           database connection
     extraction/   finding invoices: prompts, language model, checks
     models/       database tables
     processing/   readers for each file type, and OCR
     schemas/      shapes of requests and responses
-    services/     the work: upload, storage, jobs, saving results
+    services/     the work: upload, storage, jobs, search, corrections, users
     validation/   checks on one invoice
     verification/ matching and comparing two invoices
     workers/      background queue
+    cli.py        managing users from the command line
   migrations/     database changes, in order
   tests/
     unit/         readers, file checks, extraction, validation, comparison
     integration/  API, jobs and database together
-docs/             architecture, extraction, validation and database notes
+docs/             architecture, API, extraction, validation and database notes
 ```
 
 ## More
 
 - [Architecture](docs/architecture.md)
+- [API: sign-in, endpoints, search and corrections](docs/api.md)
 - [How invoices are extracted](docs/extraction.md)
 - [How invoices are checked and compared](docs/validation.md)
 - [Database](docs/database.md)
@@ -122,6 +137,6 @@ uv pip compile --universal --python-version 3.13 --no-header requirements-dev.in
 After changing a table in `app/models`, create a migration and copy it out of the container:
 
 ```powershell
-docker compose exec api alembic revision --autogenerate --rev-id 0004 -m "describe the change"
+docker compose exec api alembic revision --autogenerate --rev-id 0005 -m "describe the change"
 docker compose cp api:/srv/backend/migrations/versions/. backend/migrations/versions/
 ```

@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     max_files_per_upload: int = Field(default=20, gt=0)
     max_request_size_mb: int = Field(default=1000, gt=0)
 
+    # How long a sign-in lasts.
+    session_hours: int = Field(default=12, gt=0, le=24 * 30)
+
     # Text extraction.
     ocr_languages: str = Field(default="eng", pattern=r"^[A-Za-z_]+(\+[A-Za-z_]+)*$")
     ocr_threads: int = Field(default=4, gt=0)
