@@ -1,4 +1,4 @@
-"""Runs text extraction jobs and recovers lost ones.
+"""Runs background jobs (reading text, then finding invoices) and recovers lost ones.
 
 PostgreSQL holds the truth about every job; the queue only says "look at this one". Losing,
 repeating or delaying a queue message is therefore harmless.
@@ -14,10 +14,12 @@ from sqlalchemy import Integer, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.extraction.errors import LlmError
 from app.models import Document, DocumentPage, ProcessingEvent, ProcessingJob
-from app.models.enums import DocumentStatus, JobStatus
+from app.models.enums import DocumentStatus, JobStatus, JobType
 from app.processing.readers import open_reader
 from app.processing.types import DocumentError, PageResult, Reader, ReaderOptions
+from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.storage import FileStorage
 
 logger = logging.getLogger(__name__)
@@ -26,7 +28,14 @@ logger = logging.getLogger(__name__)
 type EnqueueLater = Callable[[uuid.UUID, int], None]
 
 _RETRY_DELAY_SECONDS = 30
+_LONGEST_RETRY_DELAY_SECONDS = 15 * 60
 _ORPHAN_AFTER = timedelta(minutes=1)
+
+
+_NO_INVOICE = {
+    "code": "no_invoice_found",
+    "message": "No invoice was found in this document.",
+}
 
 
 class _JobTakenOverError(Exception):
@@ -42,13 +51,16 @@ class ProcessingService:
         options: ReaderOptions,
         max_attempts: int,
         stale_after_seconds: int,
+        invoice_extraction: InvoiceExtractionService | None = None,
     ) -> None:
+        """Without invoice_extraction, documents are finished once their text is read."""
         self._sessions = sessions
         self._storage = storage
         self._enqueue = enqueue
         self._options = options
         self._max_attempts = max_attempts
         self._stale_after = timedelta(seconds=stale_after_seconds)
+        self._invoice_extraction = invoice_extraction
 
     def run(self, job_id: uuid.UUID) -> None:
         with self._sessions() as session:
@@ -61,7 +73,10 @@ class ProcessingService:
             log_context = {"job_id": job_id, "document_id": document.id, "attempt": attempt}
             logger.info("Processing started", extra=log_context)
             try:
-                self._extract(session, job, attempt, document)
+                if job.job_type == JobType.INVOICE_EXTRACTION:
+                    self._find_invoices(session, job, attempt, document)
+                else:
+                    self._extract(session, job, attempt, document)
             except _JobTakenOverError:
                 session.rollback()
                 logger.warning("Job was taken over by another worker", extra=log_context)
@@ -69,6 +84,22 @@ class ProcessingService:
                 session.rollback()
                 logger.info("Document rejected", extra={**log_context, "error_code": error.code})
                 self._fail(session, job_id, attempt, error.code, error.message)
+            except LlmError as error:
+                session.rollback()
+                logger.warning(
+                    "Language model failed", extra={**log_context, "error_code": error.code}
+                )
+                if error.retryable:
+                    self._retry_or_fail(
+                        session,
+                        job_id,
+                        attempt,
+                        error.code,
+                        error.message,
+                        error.retry_after_seconds,
+                    )
+                else:
+                    self._fail(session, job_id, attempt, error.code, error.message)
             except Exception:
                 session.rollback()
                 logger.exception("Processing crashed", extra=log_context)
@@ -202,7 +233,9 @@ class ProcessingService:
         if unreadable_count == page_count:
             raise DocumentError("unreadable_file", "None of the pages could be read.")
 
-        needs_review = bool(review_count) or any(w.requires_review for w in reader.warnings)
+        document.text_requires_review = bool(review_count) or any(
+            w.requires_review for w in reader.warnings
+        )
         self._update_owned_job(
             session,
             job.id,
@@ -212,11 +245,9 @@ class ProcessingService:
             progress_total=page_count,
             finished_at=func.now(),
         )
-        document.status = DocumentStatus.NEEDS_REVIEW if needs_review else DocumentStatus.COMPLETED
         document.page_count = page_count
         document.file_metadata = {**reader.metadata, "text_sources": sorted(sources)}
         document.warnings = [warning.as_dict() for warning in reader.warnings]
-        document.processed_at = func.now()
         self._add_event(
             session,
             job,
@@ -224,20 +255,84 @@ class ProcessingService:
             f"Text was read from {page_count:,} page(s); {review_count or 0:,} need a check.",
             {"page_count": page_count, "pages_to_review": review_count or 0},
         )
+        if self._invoice_extraction is None:
+            _complete(document, needs_review=document.text_requires_review)
+            session.commit()
+            return
+        next_job = ProcessingJob(
+            document_id=document.id,
+            job_type=JobType.INVOICE_EXTRACTION,
+            progress_total=page_count,
+        )
+        session.add(next_job)
+        session.commit()
+        self._enqueue(next_job.id, 0)
+
+    def _find_invoices(
+        self, session: Session, job: ProcessingJob, attempt: int, document: Document
+    ) -> None:
+        if self._invoice_extraction is None:
+            raise LlmError(
+                "llm_not_configured", "No language model is set up. Add its key to the .env file."
+            )
+        page_count = document.page_count
+
+        def report_progress(pages_read: int) -> None:
+            self._record_progress(session, job.id, attempt, pages_read, page_count)
+            session.commit()
+
+        summary = self._invoice_extraction.run(session, document.id, report_progress)
+        self._update_owned_job(
+            session,
+            job.id,
+            attempt,
+            status=JobStatus.SUCCEEDED,
+            progress_current=page_count,
+            progress_total=page_count,
+            finished_at=func.now(),
+        )
+        document.warnings = [w for w in document.warnings if w["code"] != _NO_INVOICE["code"]]
+        if summary.invoice_count == 0:
+            document.warnings = [*document.warnings, _NO_INVOICE]
+        _complete(
+            document,
+            needs_review=document.text_requires_review
+            or summary.review_count > 0
+            or summary.invoice_count == 0,
+        )
+        self._add_event(
+            session,
+            job,
+            "invoices_extracted",
+            f"{summary.invoice_count:,} invoice(s) found; {summary.review_count:,} need a check.",
+            {
+                "invoice_count": summary.invoice_count,
+                "invoices_to_review": summary.review_count,
+            },
+        )
         session.commit()
 
     def _retry_or_fail(
-        self, session: Session, job_id: uuid.UUID, attempt: int, code: str, message: str
+        self,
+        session: Session,
+        job_id: uuid.UUID,
+        attempt: int,
+        code: str,
+        message: str,
+        wait_seconds: int = 0,
     ) -> None:
         if attempt >= self._max_attempts:
             self._fail(session, job_id, attempt, code, message)
             return
+        delay = min(max(_RETRY_DELAY_SECONDS * attempt, wait_seconds), _LONGEST_RETRY_DELAY_SECONDS)
         try:
             job = self._update_owned_job(
                 session,
                 job_id,
                 attempt,
                 status=JobStatus.QUEUED,
+                # Counted from the planned start, or the job would look lost while it waits.
+                heartbeat_at=func.now() + timedelta(seconds=delay),
                 error_code=code,
                 error_message=message,
             )
@@ -253,7 +348,7 @@ class ProcessingService:
             session, job, "retry_scheduled", f"{message} Attempt {attempt + 1} will follow."
         )
         session.commit()
-        self._enqueue(job_id, _RETRY_DELAY_SECONDS * attempt)
+        self._enqueue(job_id, delay)
 
     def _fail(
         self, session: Session, job_id: uuid.UUID, attempt: int, code: str, message: str
@@ -295,7 +390,7 @@ class ProcessingService:
                 ProcessingJob.attempts == attempt,
                 ProcessingJob.status == JobStatus.RUNNING,
             )
-            .values(heartbeat_at=func.now(), **values)
+            .values({"heartbeat_at": func.now(), **values})
             .returning(ProcessingJob)
         )
         if job is None:
@@ -319,3 +414,8 @@ class ProcessingService:
                 details=details,
             )
         )
+
+
+def _complete(document: Document, needs_review: bool) -> None:
+    document.status = DocumentStatus.NEEDS_REVIEW if needs_review else DocumentStatus.COMPLETED
+    document.processed_at = func.now()

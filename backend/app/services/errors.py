@@ -7,3 +7,11 @@ class DocumentNotFoundError(Exception):
 
 class ReprocessNotAllowedError(Exception):
     pass
+
+
+class ExtractionNotAllowedError(Exception):
+    """The document is being processed, or its text was never read."""
+
+
+class LlmNotConfiguredError(Exception):
+    pass

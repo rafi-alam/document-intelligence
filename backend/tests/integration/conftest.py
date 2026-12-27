@@ -95,12 +95,23 @@ def run_jobs(processing, queue):
 
 
 @pytest.fixture
-def client(sessions, storage, queue):
+def llm_enabled():
+    return False
+
+
+@pytest.fixture
+def client(sessions, storage, queue, llm_enabled):
     app = create_app()
 
     def service():
         with sessions() as session:
-            yield DocumentService(session, storage, queue, max_file_size_bytes=2 * 1024 * 1024)
+            yield DocumentService(
+                session,
+                storage,
+                queue,
+                max_file_size_bytes=2 * 1024 * 1024,
+                llm_enabled=llm_enabled,
+            )
 
     app.dependency_overrides[get_document_service] = service
     with TestClient(app) as test_client:

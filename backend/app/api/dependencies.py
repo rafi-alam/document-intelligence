@@ -21,6 +21,7 @@ def get_document_service(session: SessionDep, settings: SettingsDep) -> Document
         storage=FileStorage(settings.upload_dir),
         enqueue=enqueue_job,
         max_file_size_bytes=settings.max_file_size_bytes,
+        llm_enabled=settings.llm_enabled,
     )
 
 

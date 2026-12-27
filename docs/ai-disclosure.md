@@ -1,8 +1,17 @@
 # Use of AI in development
 
-The code, tests and documents for task 1 were written with Claude (Anthropic), working from the
-assignment text and from instructions given by the developer. The author should review them before
-submission.
+The code, tests and documents for tasks 1 and 2 were written with Claude (Anthropic), working from
+the assignment text and from instructions given by the developer. The author should review them
+before submission.
 
-The application itself does not call an AI model yet. The prompts it uses will be listed here
-when task 2 adds them.
+## AI in the application
+
+The application sends the text of documents to a language model, by default Google Gemini, to find
+invoice data. The prompts are in
+[`backend/app/extraction/prompts.py`](../backend/app/extraction/prompts.py):
+
+- **Invoices:** finds the fields and line items in text.
+- **Spreadsheets:** names the columns of a sheet that lists invoices.
+
+Each run records the model and the version of the prompts, and keeps every answer. How answers are
+checked is described in [extraction](extraction.md).

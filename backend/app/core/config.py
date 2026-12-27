@@ -45,6 +45,20 @@ class Settings(BaseSettings):
     max_pages: int = Field(default=5000, gt=0)
     max_spreadsheet_rows: int = Field(default=500_000, gt=0)
 
+    # Language model that finds the invoices. Any provider with an OpenAI-style chat API works.
+    # Without a key, documents are only turned into text.
+    llm_api_key: SecretStr = SecretStr("")
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    llm_model: str = "gemini-3.5-flash-lite"
+    # Empty leaves it to the model. Copying printed text needs little reasoning.
+    llm_reasoning_effort: Literal["", "none", "minimal", "low", "medium", "high"] = "low"
+    # How much text goes into one request. Lower it for models with small limits.
+    llm_part_characters: int = Field(default=12_000, ge=1000)
+    # One request may take the timeout plus the patience, twice if the answer needs a repair.
+    # Together that must stay within job_stale_after_seconds.
+    llm_timeout_seconds: int = Field(default=90, gt=0)
+    llm_patience_seconds: int = Field(default=120, ge=0)
+
     # Background jobs.
     job_max_attempts: int = Field(default=3, gt=0)
     # A running job that has shown no progress for this long is treated as lost.
@@ -60,6 +74,10 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         )
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.llm_api_key.get_secret_value().strip())
 
     @property
     def cors_origin_list(self) -> list[str]:

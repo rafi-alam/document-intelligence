@@ -11,7 +11,8 @@ flowchart LR
     API -->|job id| Queue[(Redis)]
     Queue --> Worker
     Files --> Worker
-    Worker -->|pages, progress| DB
+    Worker -->|pages, invoices, progress| DB
+    Worker -->|text of a document| LLM[Language model]
     Scheduler -->|every minute| Queue
 ```
 
@@ -22,7 +23,9 @@ flowchart LR
 2. It checks the contents against the extension. A program renamed to `.pdf` is refused.
 3. It stores the document and a job in one transaction, then sends the job id to Redis.
 4. A worker claims the job, reads the file page by page and saves each page as it goes.
-5. The document ends as `completed`, `needs_review` or `failed`.
+5. A second job finds the invoices in that text. See [extraction](extraction.md). Without a language
+   model key this step is left out.
+6. The document ends as `completed`, `needs_review` or `failed`.
 
 ## How each format is read
 
@@ -75,9 +78,11 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 | FastAPI, SQLAlchemy, Alembic, PostgreSQL | The assignment's suggested stack. Alembic keeps database changes in order. |
 | Celery and Redis | Mature queue with scheduling and time limits. |
 | PyMuPDF | Fast on 1,000-page files, and repairs damaged ones. **Its licence is AGPL**, so a closed commercial product needs a paid licence or another library. |
-| Tesseract, called directly | Free and runs offline, so documents never leave the machine. A wrapper library would add little. |
+| Tesseract, called directly | Free and runs offline, so OCR sends nothing out. A wrapper library would add little. |
 | OpenCV, NumPy, Pillow | Clean-up of scans; Pillow opens images and TIFF frames. |
 | openpyxl, xlrd and `csv`, not pandas | pandas would turn invoice number `00123` into `123` and lose cell positions, which later steps cite as sources. |
+| Gemini by default, over the OpenAI-style API | Has a free tier. The same API is offered by many providers and by local models, so changing provider only changes settings. |
+| httpx2 instead of a provider's library | One small request does not need a library for each provider. It was already used by the tests. |
 | pgvector image from the start | Semantic search (task 5) can be added without moving the database. |
 
 ## Security
@@ -87,6 +92,9 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 - Zip bombs, oversized images and very long documents are refused.
 - Containers run as a normal user without extra privileges.
 - Passwords come from `.env`, which Git ignores.
+- **The text of documents is sent to the language model provider.** On Gemini's free tier Google may
+  use it to improve its products, so use sample invoices only. Real invoices need a paid tier or a
+  local model.
 - Ports are open to this computer only. **Sign-in does not exist yet** and is needed before the
   system is put on a network.
 

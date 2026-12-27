@@ -27,6 +27,7 @@ class TextSource(StrEnum):
 
 class JobType(StrEnum):
     TEXT_EXTRACTION = "text_extraction"
+    INVOICE_EXTRACTION = "invoice_extraction"
 
 
 class JobStatus(StrEnum):
@@ -34,3 +35,12 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+
+
+class FieldState(StrEnum):
+    """How sure the system is about one extracted field."""
+
+    FOUND = "found"
+    MISSING = "missing"  # The document does not show it.
+    UNREADABLE = "unreadable"  # It is there, but cannot be read.
+    UNCERTAIN = "uncertain"  # A person has to check it.

@@ -8,11 +8,16 @@ from typing import BinaryIO
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Document, DocumentPage, ProcessingEvent, ProcessingJob
+from app.models import Document, DocumentPage, Extraction, Invoice, ProcessingEvent, ProcessingJob
 from app.models.enums import DocumentStatus, JobType
-from app.services.errors import DocumentNotFoundError, ReprocessNotAllowedError
+from app.services.errors import (
+    DocumentNotFoundError,
+    ExtractionNotAllowedError,
+    LlmNotConfiguredError,
+    ReprocessNotAllowedError,
+)
 from app.services.file_validation import (
     InvalidFileError,
     check_extension,
@@ -38,12 +43,18 @@ class UploadOutcome:
 
 class DocumentService:
     def __init__(
-        self, session: Session, storage: FileStorage, enqueue: Enqueue, max_file_size_bytes: int
+        self,
+        session: Session,
+        storage: FileStorage,
+        enqueue: Enqueue,
+        max_file_size_bytes: int,
+        llm_enabled: bool = False,
     ) -> None:
         self._session = session
         self._storage = storage
         self._enqueue = enqueue
         self._max_file_size_bytes = max_file_size_bytes
+        self._llm_enabled = llm_enabled
 
     def upload(self, filename: str | None, source: BinaryIO) -> UploadOutcome:
         name = clean_filename(filename)
@@ -101,17 +112,69 @@ class DocumentService:
             raise DocumentNotFoundError
         if document.status not in (DocumentStatus.FAILED, DocumentStatus.NEEDS_REVIEW):
             raise ReprocessNotAllowedError
+        if (
+            document.status == DocumentStatus.FAILED
+            and document.page_count is not None
+            and self._llm_enabled
+        ):
+            # The text was read; only finding the invoices failed.
+            return self._start_extraction(document)
 
         self._session.execute(delete(DocumentPage).where(DocumentPage.document_id == document.id))
         document.status = DocumentStatus.QUEUED
         document.error_code = document.error_message = None
         document.warnings = []
+        document.text_requires_review = False
         document.page_count = document.processed_at = None
         job = self._add_job(document)
         self._add_event(document, job, "reprocess_requested", "Processing was started again.")
         self._session.commit()
         self._enqueue(job.id)
         return document
+
+    def extract_invoices(self, document_id: uuid.UUID) -> Document:
+        """Find the invoices, or find them again, in a document whose text is already read."""
+        if not self._llm_enabled:
+            raise LlmNotConfiguredError
+        document = self._session.get(Document, document_id, with_for_update=True)
+        if document is None:
+            raise DocumentNotFoundError
+        is_busy = document.status in (DocumentStatus.QUEUED, DocumentStatus.PROCESSING)
+        if is_busy or document.page_count is None:
+            raise ExtractionNotAllowedError
+        return self._start_extraction(document)
+
+    def _start_extraction(self, document: Document) -> Document:
+        document.status = DocumentStatus.QUEUED
+        document.error_code = document.error_message = None
+        document.processed_at = None
+        job = self._add_job(document, JobType.INVOICE_EXTRACTION, document.page_count)
+        self._add_event(document, job, "extraction_requested", "Finding invoices was started.")
+        self._session.commit()
+        self._enqueue(job.id)
+        return document
+
+    def current_extraction(self, document_id: uuid.UUID) -> Extraction | None:
+        return self._session.scalar(
+            select(Extraction).where(Extraction.document_id == document_id, Extraction.is_current)
+        )
+
+    def list_invoices(
+        self, document_id: uuid.UUID, page: int, page_size: int
+    ) -> tuple[Sequence[Invoice], int]:
+        self.get(document_id)
+        extraction = self.current_extraction(document_id)
+        if extraction is None:
+            return [], 0
+        items = self._session.scalars(
+            select(Invoice)
+            .where(Invoice.extraction_id == extraction.id)
+            .options(selectinload(Invoice.line_items))
+            .order_by(Invoice.position)
+            .limit(page_size)
+            .offset((page - 1) * page_size)
+        ).all()
+        return items, extraction.invoice_count
 
     def get(self, document_id: uuid.UUID) -> Document:
         document = self._session.get(Document, document_id)
@@ -169,8 +232,15 @@ class DocumentService:
     def _find_by_hash(self, sha256: str) -> Document | None:
         return self._session.scalar(select(Document).where(Document.sha256 == sha256))
 
-    def _add_job(self, document: Document) -> ProcessingJob:
-        job = ProcessingJob(document_id=document.id, job_type=JobType.TEXT_EXTRACTION)
+    def _add_job(
+        self,
+        document: Document,
+        job_type: JobType = JobType.TEXT_EXTRACTION,
+        progress_total: int | None = None,
+    ) -> ProcessingJob:
+        job = ProcessingJob(
+            document_id=document.id, job_type=job_type, progress_total=progress_total
+        )
         self._session.add(job)
         self._session.flush()
         return job

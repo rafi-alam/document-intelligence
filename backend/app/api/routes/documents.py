@@ -13,13 +13,20 @@ from app.schemas.documents import (
     DocumentDetail,
     DocumentSummary,
     EventOut,
+    ExtractionOut,
     JobOut,
     PageOut,
     UploadResponse,
     UploadResult,
 )
+from app.schemas.invoices import InvoiceOut
 from app.services.documents import UploadOutcome
-from app.services.errors import DocumentNotFoundError, ReprocessNotAllowedError
+from app.services.errors import (
+    DocumentNotFoundError,
+    ExtractionNotAllowedError,
+    LlmNotConfiguredError,
+    ReprocessNotAllowedError,
+)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -105,6 +112,8 @@ def get_document(document_id: uuid.UUID, service: DocumentServiceDep) -> Documen
     detail = DocumentDetail.model_validate(document)
     if job := service.latest_job(document_id):
         detail.latest_job = JobOut.model_validate(job)
+    if extraction := service.current_extraction(document_id):
+        detail.extraction = ExtractionOut.model_validate(extraction)
     return detail
 
 
@@ -125,6 +134,60 @@ def list_document_pages(
         page_size=page_size,
         total=total,
     )
+
+
+@router.get(
+    "/{document_id}/invoices",
+    summary="Invoices found in a document, as structured data",
+    responses=NOT_FOUND,
+)
+def list_document_invoices(
+    document_id: uuid.UUID,
+    service: DocumentServiceDep,
+    page: PageNumber = 1,
+    page_size: PageSize = 20,
+) -> Paginated[InvoiceOut]:
+    """Each field has a value and a state: found, missing, unreadable or uncertain.
+
+    A value is null unless it was found in the document. The source says where.
+    """
+    try:
+        items, total = service.list_invoices(document_id, page, page_size)
+    except DocumentNotFoundError:
+        raise _not_found() from None
+    return Paginated(
+        items=[InvoiceOut.from_row(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+@router.post(
+    "/{document_id}/extraction",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Find the invoices in a document whose text is already read",
+    responses={**NOT_FOUND, 409: {"model": ErrorResponse}},
+)
+def extract_document_invoices(
+    document_id: uuid.UUID, service: DocumentServiceDep
+) -> DocumentSummary:
+    """Runs by itself after an upload. Use this for documents uploaded before the language model
+    was set up, or to try again with another model."""
+    try:
+        return DocumentSummary.model_validate(service.extract_invoices(document_id))
+    except DocumentNotFoundError:
+        raise _not_found() from None
+    except LlmNotConfiguredError:
+        raise ApiError(
+            409, "llm_not_configured", "No language model is set up. Add its key to the .env file."
+        ) from None
+    except ExtractionNotAllowedError:
+        raise ApiError(
+            409,
+            "extraction_not_allowed",
+            "The document is still being processed, or its text could not be read.",
+        ) from None
 
 
 @router.get("/{document_id}/history", summary="Processing history", responses=NOT_FOUND)

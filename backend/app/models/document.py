@@ -48,6 +48,8 @@ class Document(IdMixin, Base):
     warnings: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb")
     )
+    # Whether reading the text left doubts, apart from any doubts about the invoices in it.
+    text_requires_review: Mapped[bool] = mapped_column(server_default="false")
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(Text)
 

@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models.enums import DocumentStatus, FileType, JobStatus, TextSource
+from app.models.enums import DocumentStatus, FileType, JobStatus, JobType, TextSource
 from app.schemas.common import ErrorDetail
 
 
@@ -34,6 +34,7 @@ class DocumentSummary(_FromDatabase):
 
 class JobOut(_FromDatabase):
     id: uuid.UUID
+    job_type: JobType
     status: JobStatus
     attempts: int
     progress_current: int
@@ -44,12 +45,23 @@ class JobOut(_FromDatabase):
     finished_at: datetime | None
 
 
+class ExtractionOut(_FromDatabase):
+    """The run that produced the invoices shown for a document."""
+
+    id: uuid.UUID
+    model_name: str
+    prompt_version: str
+    invoice_count: int
+    finished_at: datetime | None
+
+
 class DocumentDetail(DocumentSummary):
     mime_type: str
     sha256: str
     file_metadata: dict[str, Any] | None
     warnings: list[WarningOut]
     latest_job: JobOut | None = None
+    extraction: ExtractionOut | None = None
 
 
 class PageOut(_FromDatabase):

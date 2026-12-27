@@ -23,6 +23,11 @@ x-backend: &backend
     OCR_THREADS: ${OCR_THREADS:-4}
     OCR_LANGUAGES: ${OCR_LANGUAGES:-eng}
     OCR_REVIEW_CONFIDENCE: ${OCR_REVIEW_CONFIDENCE:-0.75}
+    LLM_API_KEY: ${LLM_API_KEY:-${GEMINI_API_KEY:-}}
+    LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+    LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+    LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-low}
+    LLM_PART_CHARACTERS: ${LLM_PART_CHARACTERS:-12000}
   volumes:
     - uploads:/data/uploads
   init: true

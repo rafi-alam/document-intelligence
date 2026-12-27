@@ -4,11 +4,28 @@ import uuid
 
 from app.core.config import get_settings
 from app.db.session import get_session_factory
+from app.extraction.llm import ChatApiClient
 from app.processing.types import ReaderOptions
+from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.processing import ProcessingService
 from app.services.storage import FileStorage
 from app.workers.celery_app import celery_app
 from app.workers.queue import enqueue_job, queue_is_empty
+
+
+def _invoice_extraction() -> InvoiceExtractionService | None:
+    settings = get_settings()
+    if not settings.llm_enabled:
+        return None
+    client = ChatApiClient(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key.get_secret_value().strip(),
+        model=settings.llm_model,
+        timeout_seconds=settings.llm_timeout_seconds,
+        patience_seconds=settings.llm_patience_seconds,
+        reasoning_effort=settings.llm_reasoning_effort,
+    )
+    return InvoiceExtractionService(client, settings.llm_part_characters)
 
 
 def _processing_service() -> ProcessingService:
@@ -28,6 +45,7 @@ def _processing_service() -> ProcessingService:
         ),
         max_attempts=settings.job_max_attempts,
         stale_after_seconds=settings.job_stale_after_seconds,
+        invoice_extraction=_invoice_extraction(),
     )
 
 

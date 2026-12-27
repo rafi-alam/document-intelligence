@@ -13,3 +13,4 @@ numpy
 pillow
 openpyxl
 xlrd
+httpx2

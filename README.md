@@ -1,19 +1,19 @@
 # Document Intelligence
 
-Reads business documents (PDF, JPG, PNG, TIFF, XLSX, XLS, CSV) and turns them into text and tables
-that later steps can extract invoice data from.
+Reads business documents (PDF, JPG, PNG, TIFF, XLSX, XLS, CSV), finds the invoices in them with a
+language model, and returns them as structured data.
 
 ## Progress by assignment task
 
 | Task | State |
 | --- | --- |
 | 1. Document processing | Built |
-| 2. AI information extraction | Not started |
+| 2. AI information extraction | Built; accuracy not measured yet (task 7) |
 | 3. Data validation | Not started |
-| 4. Backend API | Upload, status, pages, history and reprocessing exist; the rest is not started |
-| 5. Database and search | Tables for task 1 exist; the rest is not started |
+| 4. Backend API | Upload, status, text, invoices, history and reprocessing exist; the rest is not started |
+| 5. Database and search | Tables for tasks 1 and 2 exist; the rest is not started |
 | 6. Frontend | Not started; use the API page below for now |
-| 7. Testing and evaluation | Tests for task 1 exist; the evaluation is not started |
+| 7. Testing and evaluation | Tests for tasks 1 and 2 exist; the evaluation is not started |
 
 There is no sign-in yet. The API therefore listens only on your own computer.
 
@@ -29,7 +29,12 @@ notepad .env
 
 In Notepad, replace `change-this-password` with a password of your own (letters and digits only),
 save and close. Do this before the first start: the database keeps the password that it was
-created with. Then:
+created with.
+
+To find invoices, also set `GEMINI_API_KEY` to a key from
+[Google AI Studio](https://aistudio.google.com/apikey). Without it, documents are only turned into
+text. **Use sample invoices only on the free tier:** Google may use what is sent there to improve
+its products. Then:
 
 ```powershell
 docker compose up --build --detach --wait
@@ -44,6 +49,10 @@ The first start downloads and builds everything, so it can take several minutes.
 3. Open **GET /api/v1/documents/{document_id}**, paste the id and execute. `status` moves from
    `queued` to `processing` to `completed`, `needs_review` or `failed`.
 4. Open **GET /api/v1/documents/{document_id}/pages** the same way to see the text.
+5. Open **GET /api/v1/documents/{document_id}/invoices** to see the invoices.
+
+For documents that were uploaded before the key was set, run
+**POST /api/v1/documents/{document_id}/extraction** once.
 
 | To do this | Run |
 | --- | --- |
@@ -74,6 +83,7 @@ backend/
     api/          HTTP: routes and what they depend on
     core/         settings, logging, errors, request limits
     db/           database connection
+    extraction/   finding invoices: prompts, language model, checks
     models/       database tables
     processing/   readers for each file type, and OCR
     schemas/      shapes of requests and responses
@@ -81,14 +91,15 @@ backend/
     workers/      background queue
   migrations/     database changes, in order
   tests/
-    unit/         readers and file checks
+    unit/         readers, file checks and invoice extraction
     integration/  API, jobs and database together
-docs/             architecture and database notes
+docs/             architecture, extraction and database notes
 ```
 
 ## More
 
 - [Architecture](docs/architecture.md)
+- [How invoices are extracted](docs/extraction.md)
 - [Database](docs/database.md)
 - [Use of AI in development](docs/ai-disclosure.md)
 
@@ -105,6 +116,6 @@ uv pip compile --universal --python-version 3.13 --no-header requirements-dev.in
 After changing a table in `app/models`, create a migration and copy it out of the container:
 
 ```powershell
-docker compose exec api alembic revision --autogenerate --rev-id 0002 -m "describe the change"
+docker compose exec api alembic revision --autogenerate --rev-id 0003 -m "describe the change"
 docker compose cp api:/srv/backend/migrations/versions/. backend/migrations/versions/
 ```
