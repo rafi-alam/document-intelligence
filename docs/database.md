@@ -1,7 +1,7 @@
 # Database
 
-These are the tables of tasks 1 and 2. Tasks 3 to 5 will add validation results, corrections and
-search data in their own migrations.
+These are the tables of tasks 1 to 3. Tasks 4 and 5 will add corrections and search data in their own
+migrations.
 
 ```mermaid
 erDiagram
@@ -14,6 +14,10 @@ erDiagram
     extractions ||--o{ invoices : finds
     documents ||--o{ invoices : has
     invoices ||--o{ line_items : has
+    invoices ||--o| invoice_validations : "is checked in"
+    invoice_validations ||--o{ validation_findings : has
+    invoices ||--o{ verifications : "is A or B in"
+    verifications |o--o{ validation_findings : causes
 
     documents {
         uuid id PK
@@ -50,7 +54,7 @@ erDiagram
     processing_jobs {
         uuid id PK
         uuid document_id FK
-        string job_type "text_extraction, invoice_extraction"
+        string job_type "text_extraction, invoice_extraction, validation"
         string status "queued, running, succeeded, failed"
         int attempts
         int progress_current
@@ -119,9 +123,46 @@ erDiagram
         numeric line_total
         jsonb field_details
     }
+    invoice_validations {
+        uuid invoice_id PK, FK
+        string status "valid, needs_review, invalid"
+        jsonb checks "passed, failed or not_checked for each sum"
+        string number_key "simplified number, to find copies"
+        text supplier_key "simplified name"
+        timestamptz created_at
+    }
+    validation_findings {
+        uuid id PK
+        uuid invoice_id FK
+        uuid verification_id FK "if a comparison found it"
+        int position
+        string rule
+        string severity "info, warning, error"
+        string field
+        int line_item
+        text description
+        text expected_value
+        text actual_value
+        jsonb source_references
+        bool requires_review
+    }
+    verifications {
+        uuid id PK
+        string kind "document or spreadsheet, on each side"
+        uuid invoice_a_id FK
+        uuid invoice_b_id FK
+        string match_status "matched, possible"
+        jsonb match_criteria
+        jsonb comparisons "one entry for each field"
+        bool requires_review
+        timestamptz created_at
+    }
 ```
 
 A partial unique index allows only one queued or running job of each type per document.
 
 Rows in `invoices` and `line_items` are what the system read and are never changed. Running the
 extraction again adds a new run and keeps the old one.
+
+Results of the checks are the opposite: they follow from the invoices and the settings, so checking
+again replaces them. The history of a document records each time it was checked.

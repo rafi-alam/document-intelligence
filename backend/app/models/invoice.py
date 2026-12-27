@@ -1,7 +1,7 @@
 """Invoices that the language model found, and the record of how they were found.
 
-These rows are what the system read. They are never changed afterwards; corrections by a person
-are to be stored separately.
+These rows are what the system read. They are never changed afterwards; what the checks find
+and what a person corrects is stored separately.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -26,6 +26,9 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, IdMixin
+
+if TYPE_CHECKING:
+    from app.models.validation import InvoiceValidation
 
 # Without a fixed precision PostgreSQL keeps every digit, so nothing is rounded.
 _Amount = Numeric()
@@ -88,6 +91,8 @@ class Invoice(IdMixin, Base):
         UniqueConstraint("extraction_id", "position"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso_code"),
         Index(None, "document_id"),
+        # Also finds copies of an invoice whose number is missing or misread.
+        Index(None, "invoice_date", "total"),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
@@ -96,7 +101,7 @@ class Invoice(IdMixin, Base):
     )
     position: Mapped[int]
     invoice_number: Mapped[str | None] = mapped_column(String(128), index=True)
-    invoice_date: Mapped[date | None] = mapped_column(index=True)
+    invoice_date: Mapped[date | None]
     supplier_name: Mapped[str | None] = mapped_column(Text)
     customer_name: Mapped[str | None] = mapped_column(Text)
     currency: Mapped[str | None] = mapped_column(String(3))
@@ -109,6 +114,9 @@ class Invoice(IdMixin, Base):
 
     line_items: Mapped[list[LineItem]] = relationship(
         order_by="LineItem.position", passive_deletes=True
+    )
+    validation: Mapped[InvoiceValidation | None] = relationship(
+        back_populates="invoice", passive_deletes=True
     )
 
 

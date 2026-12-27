@@ -18,6 +18,8 @@ from app.processing.types import ReaderOptions
 from app.services.documents import DocumentService
 from app.services.processing import ProcessingService
 from app.services.storage import FileStorage
+from app.services.validation import ValidationService
+from tests.invoice_records import VALIDATION_OPTIONS
 
 
 @pytest.fixture(scope="session")
@@ -82,6 +84,7 @@ def processing(sessions, storage, queue):
         options=ReaderOptions(ocr_threads=2),
         max_attempts=3,
         stale_after_seconds=600,
+        validation=ValidationService(VALIDATION_OPTIONS),
     )
 
 

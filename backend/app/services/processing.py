@@ -1,4 +1,4 @@
-"""Runs background jobs (reading text, then finding invoices) and recovers lost ones.
+"""Runs background jobs (read the text, find the invoices, check them) and recovers lost ones.
 
 PostgreSQL holds the truth about every job; the queue only says "look at this one". Losing,
 repeating or delaying a queue message is therefore harmless.
@@ -21,6 +21,7 @@ from app.processing.readers import open_reader
 from app.processing.types import DocumentError, PageResult, Reader, ReaderOptions
 from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.storage import FileStorage
+from app.services.validation import ValidationService, document_needs_review
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ class ProcessingService:
         options: ReaderOptions,
         max_attempts: int,
         stale_after_seconds: int,
+        validation: ValidationService,
         invoice_extraction: InvoiceExtractionService | None = None,
     ) -> None:
         """Without invoice_extraction, documents are finished once their text is read."""
@@ -60,6 +62,7 @@ class ProcessingService:
         self._options = options
         self._max_attempts = max_attempts
         self._stale_after = timedelta(seconds=stale_after_seconds)
+        self._validation = validation
         self._invoice_extraction = invoice_extraction
 
     def run(self, job_id: uuid.UUID) -> None:
@@ -75,6 +78,8 @@ class ProcessingService:
             try:
                 if job.job_type == JobType.INVOICE_EXTRACTION:
                     self._find_invoices(session, job, attempt, document)
+                elif job.job_type == JobType.VALIDATION:
+                    self._validate(session, job, attempt, document)
                 else:
                     self._extract(session, job, attempt, document)
             except _JobTakenOverError:
@@ -259,14 +264,7 @@ class ProcessingService:
             _complete(document, needs_review=document.text_requires_review)
             session.commit()
             return
-        next_job = ProcessingJob(
-            document_id=document.id,
-            job_type=JobType.INVOICE_EXTRACTION,
-            progress_total=page_count,
-        )
-        session.add(next_job)
-        session.commit()
-        self._enqueue(next_job.id, 0)
+        self._commit_and_continue_with(session, document, JobType.INVOICE_EXTRACTION, page_count)
 
     def _find_invoices(
         self, session: Session, job: ProcessingJob, attempt: int, document: Document
@@ -294,12 +292,6 @@ class ProcessingService:
         document.warnings = [w for w in document.warnings if w["code"] != _NO_INVOICE["code"]]
         if summary.invoice_count == 0:
             document.warnings = [*document.warnings, _NO_INVOICE]
-        _complete(
-            document,
-            needs_review=document.text_requires_review
-            or summary.review_count > 0
-            or summary.invoice_count == 0,
-        )
         self._add_event(
             session,
             job,
@@ -310,7 +302,50 @@ class ProcessingService:
                 "invoices_to_review": summary.review_count,
             },
         )
+        # Also without invoices: comparisons with those of an earlier run have to go.
+        self._commit_and_continue_with(session, document, JobType.VALIDATION, summary.invoice_count)
+
+    def _validate(
+        self, session: Session, job: ProcessingJob, attempt: int, document: Document
+    ) -> None:
+        def report_progress(checked: int, invoice_count: int) -> None:
+            self._record_progress(session, job.id, attempt, checked, invoice_count)
+            session.commit()
+
+        summary = self._validation.run(session, document.id, report_progress)
+        # The comparison can take long, and now() is when its transaction began.
+        self._update_owned_job(
+            session,
+            job.id,
+            attempt,
+            status=JobStatus.SUCCEEDED,
+            finished_at=func.clock_timestamp(),
+        )
+        _complete(document, needs_review=document_needs_review(session, document))
+        self._add_event(
+            session,
+            job,
+            "invoices_validated",
+            f"{summary.invoice_count:,} invoice(s) checked; {summary.review_count:,} need a check. "
+            f"{summary.match_count:,} match(es) with other invoices.",
+            {
+                "invoice_count": summary.invoice_count,
+                "by_status": {status.value: count for status, count in summary.counts.items()},
+                "match_count": summary.match_count,
+            },
+        )
         session.commit()
+
+    def _commit_and_continue_with(
+        self, session: Session, document: Document, job_type: JobType, progress_total: int
+    ) -> None:
+        """The document stays in processing until the last job is done."""
+        job = ProcessingJob(
+            document_id=document.id, job_type=job_type, progress_total=progress_total
+        )
+        session.add(job)
+        session.commit()
+        self._enqueue(job.id, 0)
 
     def _retry_or_fail(
         self,
@@ -418,4 +453,4 @@ class ProcessingService:
 
 def _complete(document: Document, needs_review: bool) -> None:
     document.status = DocumentStatus.NEEDS_REVIEW if needs_review else DocumentStatus.COMPLETED
-    document.processed_at = func.now()
+    document.processed_at = func.clock_timestamp()

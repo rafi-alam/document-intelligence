@@ -15,3 +15,7 @@ class ExtractionNotAllowedError(Exception):
 
 class LlmNotConfiguredError(Exception):
     pass
+
+
+class ValidationNotAllowedError(Exception):
+    """The document is being processed, or no invoices were extracted from it."""

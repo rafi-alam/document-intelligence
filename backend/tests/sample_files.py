@@ -28,11 +28,16 @@ def _draw_invoice(page: pymupdf.Page, rows: list[tuple[str, str]] = INVOICE_ROWS
         page.insert_text((400, y), value, fontsize=14)
 
 
-def digital_pdf(path: Path, pages: int = 1, **save_options: object) -> Path:
+def digital_pdf(
+    path: Path,
+    pages: int = 1,
+    rows: list[tuple[str, str]] = INVOICE_ROWS,
+    **save_options: object,
+) -> Path:
     with pymupdf.open() as document:
         for number in range(1, pages + 1):
             page = document.new_page()
-            _draw_invoice(page)
+            _draw_invoice(page, rows)
             page.insert_text((60, 780), f"Page {number} of {pages}", fontsize=10)
         document.save(path, **save_options)
     return path

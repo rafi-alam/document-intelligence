@@ -28,8 +28,8 @@ The model is not trusted with values, only with finding them.
    countries.
 
 This proves that a value is printed in the document. It does not prove that the model chose the
-right one, for example the total and not the amount already paid. Checking the sums (task 3) and
-the evaluation (task 7) cover that.
+right one, for example the total and not the amount already paid. [Checking the sums](validation.md)
+and the evaluation (task 7) cover that.
 
 ## What each field holds
 
@@ -55,8 +55,7 @@ the evaluation (task 7) cover that.
 - `ocr_confidence` is measured by the OCR program. There is no confidence for digital text, and the
   model's opinion of itself is not reported as a number, because it is not a measurement.
 - Fields from a page that OCR was unsure about are always `uncertain`.
-- An invoice has `requires_review` when any field is uncertain or unreadable, or when its number,
-  date, supplier, currency or total is missing.
+- `requires_review` and `validation_status` come from the [checks](validation.md) that follow.
 
 | Reason | Meaning |
 | --- | --- |

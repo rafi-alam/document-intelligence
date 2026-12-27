@@ -8,7 +8,7 @@ from typing import Any, Self
 from pydantic import BaseModel, Field
 
 from app.models import Invoice, LineItem
-from app.models.enums import FieldState
+from app.models.enums import FieldState, ValidationStatus
 
 
 class SourceOut(BaseModel):
@@ -53,6 +53,9 @@ class InvoiceOut(BaseModel):
     document_id: uuid.UUID
     position: int
     requires_review: bool
+    validation_status: ValidationStatus | None = Field(
+        description="Outcome of the checks. Null until they have run. See /validations"
+    )
     invoice_number: FieldOut[str]
     invoice_date: FieldOut[date]
     supplier_name: FieldOut[str]
@@ -65,12 +68,15 @@ class InvoiceOut(BaseModel):
 
     @classmethod
     def from_row(cls, row: Invoice) -> Self:
+        status = row.validation.status if row.validation else None
+        needs_review = row.requires_review if status is None else status != ValidationStatus.VALID
         return cls.model_validate(
             {
                 "id": row.id,
                 "document_id": row.document_id,
                 "position": row.position,
-                "requires_review": row.requires_review,
+                "requires_review": needs_review,
+                "validation_status": status,
                 **{name: _field(row, name) for name in row.field_details},
                 "line_items": [LineItemOut.from_row(item) for item in row.line_items],
             }

@@ -1,14 +1,21 @@
 """Application settings, read from environment variables."""
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+from app.extraction.types import HEADER_FIELDS
+
 MEGABYTE = 1024 * 1024
+
+
+def _split(text: str) -> list[str]:
+    return [part.strip() for part in text.split(",") if part.strip()]
 
 
 class Settings(BaseSettings):
@@ -59,10 +66,30 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = Field(default=90, gt=0)
     llm_patience_seconds: int = Field(default=120, ge=0)
 
+    # Checks on the invoices that were found.
+    # Comma-separated. An invoice without one of these is reported.
+    validation_required_fields: str = "invoice_number,invoice_date,supplier_name,currency,total"
+    # Differences up to this count as rounding. For a currency with two decimals; it is scaled for
+    # others, so 0.01 means 1 yen.
+    validation_amount_tolerance: Decimal = Field(default=Decimal("0.01"), ge=0)
+    # Tax above this share of the subtotal is questioned. 0.5 means 50%.
+    validation_max_tax_rate: Decimal = Field(default=Decimal("0.5"), gt=0)
+
     # Background jobs.
     job_max_attempts: int = Field(default=3, gt=0)
     # A running job that has shown no progress for this long is treated as lost.
     job_stale_after_seconds: int = Field(default=600, gt=0)
+
+    @field_validator("validation_required_fields")
+    @classmethod
+    def _check_field_names(cls, value: str) -> str:
+        if unknown := set(_split(value)) - HEADER_FIELDS.keys():
+            raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
+        return value
+
+    @property
+    def required_field_names(self) -> tuple[str, ...]:
+        return tuple(_split(self.validation_required_fields))
 
     @property
     def database_url(self) -> URL:
@@ -81,7 +108,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        return _split(self.cors_origins)
 
     @property
     def max_file_size_bytes(self) -> int:

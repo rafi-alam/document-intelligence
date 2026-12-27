@@ -25,7 +25,9 @@ flowchart LR
 4. A worker claims the job, reads the file page by page and saves each page as it goes.
 5. A second job finds the invoices in that text. See [extraction](extraction.md). Without a language
    model key this step is left out.
-6. The document ends as `completed`, `needs_review` or `failed`.
+6. A third job checks the invoices and compares them with those of all other documents. See
+   [validation](validation.md). It does not use the language model.
+7. The document ends as `completed`, `needs_review` or `failed`.
 
 ## How each format is read
 
@@ -61,11 +63,13 @@ and are not retried.
 PostgreSQL is the record of every job; a Redis message only says "look at this job".
 
 - **One worker per job.** Claiming is a single conditional update, so repeated messages do nothing.
-- **One active job per document,** enforced by a unique index.
+- **One active job of each type per document,** enforced by a unique index.
 - **Resume.** Pages are saved as they are read. A retry skips pages already saved.
 - **Retries.** An unexpected crash is retried, three attempts in all.
 - **Lost work.** Each minute the scheduler looks for jobs with no progress for ten minutes, and for
   waiting jobs whose message was lost, and sends them again.
+- **Comparing one at a time.** A database lock makes sure that two copies of an invoice that are
+  processed at the same moment still find each other.
 - **Large documents.** Pages go through OCR in parallel, with only a few in memory at a time.
 
 Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers with
@@ -117,8 +121,9 @@ accuracy evaluation on labelled documents belongs to task 7.
 | Scanned PDF, 1,000 pages at 150 DPI | 5 minutes 54 seconds |
 | XLSX, 20,000 rows in 2 sheets | 1.3 seconds |
 | JPG with tilt, shadow and noise | 1.5 seconds |
+| Checking a list of 20,000 invoices, all of them also in an earlier list of 20,000 | about 17 seconds |
 
 The 1,000-page files were processed alongside other small files for the first few seconds. On all
 1,000 scanned pages the invoice number and total were read correctly. The worker used about 1 GB
 of memory. Killing the worker partway through a 60-page scan was also tried: the job was picked up
-again and finished.
+again and finished. The last row was measured outside Docker, with PostgreSQL 16.

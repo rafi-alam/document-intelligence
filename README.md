@@ -1,7 +1,7 @@
 # Document Intelligence
 
 Reads business documents (PDF, JPG, PNG, TIFF, XLSX, XLS, CSV), finds the invoices in them with a
-language model, and returns them as structured data.
+language model, checks them, and compares them with each other. The results are structured data.
 
 ## Progress by assignment task
 
@@ -9,11 +9,11 @@ language model, and returns them as structured data.
 | --- | --- |
 | 1. Document processing | Built |
 | 2. AI information extraction | Built; accuracy not measured yet (task 7) |
-| 3. Data validation | Not started |
-| 4. Backend API | Upload, status, text, invoices, history and reprocessing exist; the rest is not started |
-| 5. Database and search | Tables for tasks 1 and 2 exist; the rest is not started |
+| 3. Data validation | Built, with PDF to PDF and PDF to Excel comparison |
+| 4. Backend API | Upload, status, text, invoices, validation, history and reprocessing exist; the rest is not started |
+| 5. Database and search | Tables for tasks 1 to 3 exist; the rest is not started |
 | 6. Frontend | Not started; use the API page below for now |
-| 7. Testing and evaluation | Tests for tasks 1 and 2 exist; the evaluation is not started |
+| 7. Testing and evaluation | Tests for tasks 1 to 3 exist; the evaluation is not started |
 
 There is no sign-in yet. The API therefore listens only on your own computer.
 
@@ -50,6 +50,9 @@ The first start downloads and builds everything, so it can take several minutes.
    `queued` to `processing` to `completed`, `needs_review` or `failed`.
 4. Open **GET /api/v1/documents/{document_id}/pages** the same way to see the text.
 5. Open **GET /api/v1/documents/{document_id}/invoices** to see the invoices.
+6. Open <http://localhost:8000/api/v1/validations> in the browser to see what the checks found in
+   every invoice, and <http://localhost:8000/api/v1/verifications> to see invoices that appear in
+   more than one place. No id is needed.
 
 For documents that were uploaded before the key was set, run
 **POST /api/v1/documents/{document_id}/extraction** once.
@@ -87,19 +90,22 @@ backend/
     models/       database tables
     processing/   readers for each file type, and OCR
     schemas/      shapes of requests and responses
-    services/     the rules: upload, storage, jobs
+    services/     the work: upload, storage, jobs, saving results
+    validation/   checks on one invoice
+    verification/ matching and comparing two invoices
     workers/      background queue
   migrations/     database changes, in order
   tests/
-    unit/         readers, file checks and invoice extraction
+    unit/         readers, file checks, extraction, validation, comparison
     integration/  API, jobs and database together
-docs/             architecture, extraction and database notes
+docs/             architecture, extraction, validation and database notes
 ```
 
 ## More
 
 - [Architecture](docs/architecture.md)
 - [How invoices are extracted](docs/extraction.md)
+- [How invoices are checked and compared](docs/validation.md)
 - [Database](docs/database.md)
 - [Use of AI in development](docs/ai-disclosure.md)
 
@@ -116,6 +122,6 @@ uv pip compile --universal --python-version 3.13 --no-header requirements-dev.in
 After changing a table in `app/models`, create a migration and copy it out of the container:
 
 ```powershell
-docker compose exec api alembic revision --autogenerate --rev-id 0003 -m "describe the change"
+docker compose exec api alembic revision --autogenerate --rev-id 0004 -m "describe the change"
 docker compose cp api:/srv/backend/migrations/versions/. backend/migrations/versions/
 ```

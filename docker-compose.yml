@@ -28,6 +28,9 @@ x-backend: &backend
     LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
     LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-low}
     LLM_PART_CHARACTERS: ${LLM_PART_CHARACTERS:-12000}
+    VALIDATION_REQUIRED_FIELDS: ${VALIDATION_REQUIRED_FIELDS:-invoice_number,invoice_date,supplier_name,currency,total}
+    VALIDATION_AMOUNT_TOLERANCE: ${VALIDATION_AMOUNT_TOLERANCE:-0.01}
+    VALIDATION_MAX_TAX_RATE: ${VALIDATION_MAX_TAX_RATE:-0.5}
   volumes:
     - uploads:/data/uploads
   init: true

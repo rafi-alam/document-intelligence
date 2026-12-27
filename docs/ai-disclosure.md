@@ -1,6 +1,6 @@
 # Use of AI in development
 
-The code, tests and documents for tasks 1 and 2 were written with Claude (Anthropic), working from
+The code, tests and documents for tasks 1 to 3 were written with Claude (Anthropic), working from
 the assignment text and from instructions given by the developer. The author should review them
 before submission.
 
@@ -14,4 +14,5 @@ invoice data. The prompts are in
 - **Spreadsheets:** names the columns of a sheet that lists invoices.
 
 Each run records the model and the version of the prompts, and keeps every answer. How answers are
-checked is described in [extraction](extraction.md).
+checked is described in [extraction](extraction.md). The [validation](validation.md) of invoices uses
+fixed rules and no AI.

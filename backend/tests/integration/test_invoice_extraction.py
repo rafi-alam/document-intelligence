@@ -52,7 +52,7 @@ def test_from_upload_to_structured_data(tmp_path, client, send, run_jobs, model)
 
     detail = client.get(f"{URL}/{document_id}").json()
     assert detail["status"] == "needs_review"  # No currency is printed on this invoice.
-    assert detail["latest_job"]["job_type"] == "invoice_extraction"
+    assert detail["latest_job"]["job_type"] == "validation"
     assert detail["latest_job"]["progress_current"] == 1
     assert detail["extraction"]["model_name"] == "fake-model"
 
@@ -76,7 +76,7 @@ def test_from_upload_to_structured_data(tmp_path, client, send, run_jobs, model)
     assert result["currency"]["value"] is None
     assert result["currency"]["state"] == "missing"
     history = client.get(f"{URL}/{document_id}/history").json()
-    assert history[-1]["event_type"] == "invoices_extracted"
+    assert "invoices_extracted" in [event["event_type"] for event in history]
 
 
 def test_characters_that_the_database_refuses(tmp_path, client, send, run_jobs, model):

@@ -1,11 +1,12 @@
 """Document endpoints: HTTP only, the work happens in DocumentService."""
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, File, Query, Response, UploadFile, status
 
 from app.api.dependencies import DocumentServiceDep, SettingsDep
+from app.api.routes.common import NOT_FOUND, PageNumber, PageSize, document_not_found
 from app.core.errors import ApiError
 from app.models.enums import DocumentStatus
 from app.schemas.common import ErrorDetail, ErrorResponse, Paginated
@@ -26,18 +27,10 @@ from app.services.errors import (
     ExtractionNotAllowedError,
     LlmNotConfiguredError,
     ReprocessNotAllowedError,
+    ValidationNotAllowedError,
 )
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
-
-PageNumber = Annotated[int, Query(ge=1, le=1_000_000)]
-PageSize = Annotated[int, Query(ge=1, le=100)]
-
-NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
-
-
-def _not_found() -> ApiError:
-    return ApiError(404, "document_not_found", "There is no document with this id.")
 
 
 def _to_result(outcome: UploadOutcome) -> UploadResult:
@@ -108,7 +101,7 @@ def get_document(document_id: uuid.UUID, service: DocumentServiceDep) -> Documen
     try:
         document = service.get(document_id)
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
     detail = DocumentDetail.model_validate(document)
     if job := service.latest_job(document_id):
         detail.latest_job = JobOut.model_validate(job)
@@ -127,7 +120,7 @@ def list_document_pages(
     try:
         items, total = service.list_pages(document_id, page, page_size)
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
     return Paginated(
         items=[PageOut.model_validate(item) for item in items],
         page=page,
@@ -154,7 +147,7 @@ def list_document_invoices(
     try:
         items, total = service.list_invoices(document_id, page, page_size)
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
     return Paginated(
         items=[InvoiceOut.from_row(item) for item in items],
         page=page,
@@ -177,7 +170,7 @@ def extract_document_invoices(
     try:
         return DocumentSummary.model_validate(service.extract_invoices(document_id))
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
     except LlmNotConfiguredError:
         raise ApiError(
             409, "llm_not_configured", "No language model is set up. Add its key to the .env file."
@@ -190,12 +183,37 @@ def extract_document_invoices(
         ) from None
 
 
+@router.post(
+    "/{document_id}/validation",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Check the invoices of a document again",
+    responses={**NOT_FOUND, 409: {"model": ErrorResponse}},
+)
+def validate_document_invoices(
+    document_id: uuid.UUID, service: DocumentServiceDep
+) -> DocumentSummary:
+    """Runs by itself after the invoices are found. Use this after changing a VALIDATION_ setting.
+
+    It does not use the language model.
+    """
+    try:
+        return DocumentSummary.model_validate(service.validate_invoices(document_id))
+    except DocumentNotFoundError:
+        raise document_not_found() from None
+    except ValidationNotAllowedError:
+        raise ApiError(
+            409,
+            "validation_not_allowed",
+            "The document is still being processed, or its invoices were not found yet.",
+        ) from None
+
+
 @router.get("/{document_id}/history", summary="Processing history", responses=NOT_FOUND)
 def get_document_history(document_id: uuid.UUID, service: DocumentServiceDep) -> list[EventOut]:
     try:
         return [EventOut.model_validate(event) for event in service.history(document_id)]
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
 
 
 @router.post(
@@ -208,7 +226,7 @@ def reprocess_document(document_id: uuid.UUID, service: DocumentServiceDep) -> D
     try:
         return DocumentSummary.model_validate(service.reprocess(document_id))
     except DocumentNotFoundError:
-        raise _not_found() from None
+        raise document_not_found() from None
     except ReprocessNotAllowedError:
         raise ApiError(
             409,

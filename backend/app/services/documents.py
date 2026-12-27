@@ -8,7 +8,7 @@ from typing import BinaryIO
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Document, DocumentPage, Extraction, Invoice, ProcessingEvent, ProcessingJob
 from app.models.enums import DocumentStatus, JobType
@@ -17,6 +17,7 @@ from app.services.errors import (
     ExtractionNotAllowedError,
     LlmNotConfiguredError,
     ReprocessNotAllowedError,
+    ValidationNotAllowedError,
 )
 from app.services.file_validation import (
     InvalidFileError,
@@ -112,6 +113,8 @@ class DocumentService:
             raise DocumentNotFoundError
         if document.status not in (DocumentStatus.FAILED, DocumentStatus.NEEDS_REVIEW):
             raise ReprocessNotAllowedError
+        if document.status == DocumentStatus.FAILED and self._failed_in_validation(document):
+            return self._start_validation(document)
         if (
             document.status == DocumentStatus.FAILED
             and document.page_count is not None
@@ -144,12 +147,54 @@ class DocumentService:
             raise ExtractionNotAllowedError
         return self._start_extraction(document)
 
+    def validate_invoices(self, document_id: uuid.UUID) -> Document:
+        """Check the invoices again, for example after a setting changed."""
+        document = self._session.get(Document, document_id, with_for_update=True)
+        if document is None:
+            raise DocumentNotFoundError
+        is_settled = document.status in (DocumentStatus.COMPLETED, DocumentStatus.NEEDS_REVIEW)
+        can_retry = document.status == DocumentStatus.FAILED and self._failed_in_validation(
+            document
+        )
+        if not (is_settled or can_retry) or self.current_extraction(document_id) is None:
+            raise ValidationNotAllowedError
+        return self._start_validation(document)
+
+    def _failed_in_validation(self, document: Document) -> bool:
+        job = self.latest_job(document.id)
+        return job is not None and job.job_type == JobType.VALIDATION
+
     def _start_extraction(self, document: Document) -> Document:
+        return self._start(
+            document,
+            JobType.INVOICE_EXTRACTION,
+            document.page_count,
+            "extraction_requested",
+            "Finding invoices was started.",
+        )
+
+    def _start_validation(self, document: Document) -> Document:
+        return self._start(
+            document,
+            JobType.VALIDATION,
+            None,
+            "validation_requested",
+            "Checking the invoices was started.",
+        )
+
+    def _start(
+        self,
+        document: Document,
+        job_type: JobType,
+        progress_total: int | None,
+        event_type: str,
+        message: str,
+    ) -> Document:
         document.status = DocumentStatus.QUEUED
         document.error_code = document.error_message = None
         document.processed_at = None
-        job = self._add_job(document, JobType.INVOICE_EXTRACTION, document.page_count)
-        self._add_event(document, job, "extraction_requested", "Finding invoices was started.")
+        job = self._add_job(document, job_type, progress_total)
+        self._add_event(document, job, event_type, message)
         self._session.commit()
         self._enqueue(job.id)
         return document
@@ -169,7 +214,7 @@ class DocumentService:
         items = self._session.scalars(
             select(Invoice)
             .where(Invoice.extraction_id == extraction.id)
-            .options(selectinload(Invoice.line_items))
+            .options(selectinload(Invoice.line_items), joinedload(Invoice.validation))
             .order_by(Invoice.position)
             .limit(page_size)
             .offset((page - 1) * page_size)

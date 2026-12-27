@@ -9,6 +9,8 @@ from app.processing.types import ReaderOptions
 from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.processing import ProcessingService
 from app.services.storage import FileStorage
+from app.services.validation import ValidationService
+from app.validation.types import ValidationOptions
 from app.workers.celery_app import celery_app
 from app.workers.queue import enqueue_job, queue_is_empty
 
@@ -45,6 +47,13 @@ def _processing_service() -> ProcessingService:
         ),
         max_attempts=settings.job_max_attempts,
         stale_after_seconds=settings.job_stale_after_seconds,
+        validation=ValidationService(
+            ValidationOptions(
+                required_fields=settings.required_field_names,
+                amount_tolerance=settings.validation_amount_tolerance,
+                max_tax_rate=settings.validation_max_tax_rate,
+            )
+        ),
         invoice_extraction=_invoice_extraction(),
     )
 
