@@ -1,6 +1,6 @@
 # Use of AI in development
 
-The code, tests and documents for tasks 1 to 4 were written with Claude (Anthropic), working from
+The code, tests and documents for tasks 1 to 5 were written with Claude (Anthropic), working from
 the assignment text and from instructions given by the developer. The author should review them
 before submission.
 
@@ -16,3 +16,6 @@ invoice data. The prompts are in
 Each run records the model and the version of the prompts, and keeps every answer. How answers are
 checked is described in [extraction](extraction.md). The [validation](validation.md) of invoices uses
 fixed rules and no AI.
+
+Semantic search uses a second model, all-MiniLM-L6-v2, which runs inside the application's own
+containers and has no prompts. See [search](search.md).

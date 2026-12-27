@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = Field(default=90, gt=0)
     llm_patience_seconds: int = Field(default=120, ge=0)
 
+    # Folder with the model for semantic search. The Dockerfile puts it there.
+    search_model_dir: Path = Path("/opt/search-model")
+
     # Checks on the invoices that were found.
     # Comma-separated. An invoice without one of these is reported.
     validation_required_fields: str = "invoice_number,invoice_date,supplier_name,currency,total"

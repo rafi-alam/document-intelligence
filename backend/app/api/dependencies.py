@@ -1,6 +1,7 @@
 """Objects that FastAPI builds for each request."""
 
 from datetime import timedelta
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -11,10 +12,12 @@ from app.api.middleware import API_PREFIX
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.models import User
+from app.semantic.embedding import Embedder, LocalEmbedder
 from app.services.authentication import AuthenticationService
 from app.services.corrections import CorrectionService
 from app.services.documents import DocumentService
 from app.services.search import SearchService
+from app.services.semantic_search import SemanticSearchService
 from app.services.storage import FileStorage
 from app.services.validation_results import ValidationResultService
 from app.workers.queue import enqueue_job
@@ -76,6 +79,21 @@ def get_search_service(session: SessionDep) -> SearchService:
 
 
 SearchServiceDep = Annotated[SearchService, Depends(get_search_service)]
+
+
+@lru_cache
+def get_embedder() -> Embedder:
+    """Loaded by the first search and then kept."""
+    return LocalEmbedder(get_settings().search_model_dir, threads=1)
+
+
+def get_semantic_search_service(
+    session: SessionDep, embedder: Annotated[Embedder, Depends(get_embedder)]
+) -> SemanticSearchService:
+    return SemanticSearchService(session, embedder)
+
+
+SemanticSearchServiceDep = Annotated[SemanticSearchService, Depends(get_semantic_search_service)]
 
 
 def get_validation_result_service(session: SessionDep) -> ValidationResultService:

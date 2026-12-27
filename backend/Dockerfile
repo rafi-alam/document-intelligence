@@ -1,4 +1,15 @@
 # One image for the API, the worker, the scheduler and the migrations.
+
+# The model for semantic search: all-MiniLM-L6-v2 (Apache 2.0), as packaged by the Chroma project.
+# The checksum makes sure that it is always the same file.
+FROM python:3.13-slim-bookworm AS search-model
+ADD --checksum=sha256:913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3 \
+    https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz /tmp/model.tar.gz
+RUN mkdir /model \
+    && tar -xzf /tmp/model.tar.gz -C /model --strip-components=1 --no-same-owner \
+        onnx/model.onnx onnx/tokenizer.json \
+    && chmod -R a+rX /model
+
 FROM python:3.13-slim-bookworm AS base
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -16,6 +27,8 @@ WORKDIR /srv/backend
 
 COPY requirements.txt .
 RUN pip install -r requirements.txt
+
+COPY --from=search-model /model /opt/search-model
 
 FROM base AS development
 COPY requirements-dev.txt .

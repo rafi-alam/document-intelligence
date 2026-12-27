@@ -43,7 +43,7 @@ x-backend: &backend
 
 services:
   db:
-    # PostgreSQL with the pgvector extension, which semantic search (task 5) will use.
+    # PostgreSQL with the pgvector extension, which semantic search uses.
     image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-document_intelligence}

@@ -12,7 +12,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app.api.dependencies import CurrentUser, SessionDep, get_document_service
+from app.api.dependencies import CurrentUser, SessionDep, get_document_service, get_embedder
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import get_engine, get_session_factory
@@ -23,6 +23,7 @@ from app.processing.types import ReaderOptions
 from app.services.documents import DocumentService
 from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.processing import ProcessingService
+from app.services.search_index import SearchIndexService, add_index_jobs
 from app.services.storage import FileStorage
 from app.services.validation import ValidationService
 from tests.fake_model import FakeModel, invoice, invoices, sheet
@@ -93,6 +94,7 @@ def processing(sessions, storage, queue):
         max_attempts=3,
         stale_after_seconds=600,
         validation=ValidationService(VALIDATION_OPTIONS),
+        search_index=SearchIndexService(get_embedder),
     )
 
 
@@ -103,6 +105,18 @@ def run_jobs(processing, queue):
             processing.run(queue.jobs.pop(0))
 
     return run
+
+
+@pytest.fixture
+def index_pages(sessions, queue, run_jobs):
+    """What the scheduler and the worker do for semantic search. Uses the real model."""
+
+    def index() -> None:
+        with sessions() as session:
+            queue.jobs.extend(add_index_jobs(session))
+        run_jobs()
+
+    return index
 
 
 @pytest.fixture

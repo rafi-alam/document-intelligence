@@ -9,6 +9,7 @@ class DocumentStatistics(BaseModel):
     total: int
     by_status: dict[DocumentStatus, int]
     pages: int = Field(description="Pages read so far")
+    pages_to_index: int = Field(description="Pages that semantic search does not find yet")
 
 
 class InvoiceStatistics(BaseModel):

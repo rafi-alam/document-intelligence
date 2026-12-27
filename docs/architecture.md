@@ -13,7 +13,7 @@ flowchart LR
     Files --> Worker
     Worker -->|pages, invoices, progress| DB
     Worker -->|text of a document| LLM[Language model]
-    Scheduler -->|every minute| Queue
+    Scheduler -->|lost jobs, pages to index| Queue
 ```
 
 ## What happens to an upload
@@ -28,7 +28,8 @@ flowchart LR
 6. A third job checks the invoices and compares them with those of all other documents. See
    [validation](validation.md). It does not use the language model.
 7. The document ends as `completed`, `needs_review` or `failed`.
-8. A person can correct a value. Step 6 then runs again with the corrected value, and the extracted
+8. Beside all this, a separate job prepares the text for semantic search. See [search](search.md).
+9. A person can correct a value. Step 6 then runs again with the corrected value, and the extracted
    one is kept. See [API](api.md).
 
 ## How each format is read
@@ -72,6 +73,8 @@ PostgreSQL is the record of every job; a Redis message only says "look at this j
   waiting jobs whose message was lost, and sends them again.
 - **Comparing one at a time.** A database lock makes sure that two copies of an invoice that are
   processed at the same moment still find each other.
+- **Semantic search.** Every 15 seconds the scheduler looks for pages that are not indexed yet. This
+  never changes the status of a document.
 - **Large documents.** Pages go through OCR in parallel, with only a few in memory at a time.
 
 Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers with
@@ -92,7 +95,8 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 | Sessions in the database, not signed tokens (JWT) | Signing out or switching off a user works at once, and there is no signing key to keep secret. |
 | scrypt from Python for passwords | A recommended method that needs no extra library. |
 | Search with PostgreSQL | Finds words among 100,000 pages in well under a second, so a separate search server is not needed. |
-| pgvector image from the start | Semantic search (task 5) can be added without moving the database. |
+| pgvector | Vectors live next to the documents, so filters and semantic search work in one query, without a separate vector database. |
+| A local embedding model | No daily limit, and no text is sent out. See [search](search.md). |
 
 ## Security
 
@@ -109,8 +113,8 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 - Zip bombs, oversized images and very long documents are refused.
 - Containers run as a normal user without extra privileges.
 - Passwords come from `.env`, which Git ignores.
-- **The text of documents is sent to the language model provider.** On Gemini's free tier Google may
-  use it to improve its products, so use sample invoices only. Real invoices need a paid tier or a
+- **The text of documents is sent to the language model provider,** though not for searching. On
+  Gemini's free tier Google may use it to improve its products, so use sample invoices only. Real invoices need a paid tier or a
   local model.
 - Ports are open to this computer only. Before the system is put on a network it needs HTTPS in front
   of it, or passwords would travel in the clear.

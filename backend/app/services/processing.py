@@ -1,4 +1,5 @@
-"""Runs background jobs (read the text, find the invoices, check them) and recovers lost ones.
+"""Runs background jobs (read the text, find the invoices, check them, index the text for semantic
+search) and recovers lost ones.
 
 PostgreSQL holds the truth about every job; the queue only says "look at this one". Losing,
 repeating or delaying a queue message is therefore harmless.
@@ -20,6 +21,7 @@ from app.models.enums import DocumentStatus, JobStatus, JobType
 from app.processing.readers import open_reader
 from app.processing.types import DocumentError, PageResult, Reader, ReaderOptions
 from app.services.invoice_extraction import InvoiceExtractionService
+from app.services.search_index import SearchIndexService
 from app.services.storage import FileStorage
 from app.services.validation import ValidationService, document_needs_review
 
@@ -53,6 +55,7 @@ class ProcessingService:
         max_attempts: int,
         stale_after_seconds: int,
         validation: ValidationService,
+        search_index: SearchIndexService,
         invoice_extraction: InvoiceExtractionService | None = None,
     ) -> None:
         """Without invoice_extraction, documents are finished once their text is read."""
@@ -63,6 +66,7 @@ class ProcessingService:
         self._max_attempts = max_attempts
         self._stale_after = timedelta(seconds=stale_after_seconds)
         self._validation = validation
+        self._search_index = search_index
         self._invoice_extraction = invoice_extraction
 
     def run(self, job_id: uuid.UUID) -> None:
@@ -80,6 +84,8 @@ class ProcessingService:
                     self._find_invoices(session, job, attempt, document)
                 elif job.job_type == JobType.VALIDATION:
                     self._validate(session, job, attempt, document)
+                elif job.job_type == JobType.SEARCH_INDEXING:
+                    self._index(session, job, attempt)
                 else:
                     self._extract(session, job, attempt, document)
             except _JobTakenOverError:
@@ -166,12 +172,9 @@ class ProcessingService:
         )
         if job is None:
             return None
-        session.execute(
-            update(Document)
-            .where(Document.id == job.document_id)
-            .values(status=DocumentStatus.PROCESSING)
-        )
-        self._add_event(session, job, "processing_started", f"Attempt {job.attempts} started.")
+        if job.job_type != JobType.SEARCH_INDEXING:
+            self._update_document(session, job, status=DocumentStatus.PROCESSING)
+            self._add_event(session, job, "processing_started", f"Attempt {job.attempts} started.")
         session.commit()
         return job
 
@@ -336,6 +339,25 @@ class ProcessingService:
         )
         session.commit()
 
+    def _index(self, session: Session, job: ProcessingJob, attempt: int) -> None:
+        def report_progress(pages_done: int) -> None:
+            self._record_progress(session, job.id, attempt, pages_done, None)
+            session.commit()
+
+        summary = self._search_index.run(session, job.document_id, report_progress)
+        self._update_owned_job(
+            session, job.id, attempt, status=JobStatus.SUCCEEDED, finished_at=func.now()
+        )
+        if summary.page_count:
+            self._add_event(
+                session,
+                job,
+                "indexed_for_search",
+                f"{summary.page_count:,} page(s) can now be found by meaning.",
+                {"page_count": summary.page_count, "passage_count": summary.passage_count},
+            )
+        session.commit()
+
     def _commit_and_continue_with(
         self, session: Session, document: Document, job_type: JobType, progress_total: int
     ) -> None:
@@ -374,11 +396,7 @@ class ProcessingService:
         except _JobTakenOverError:
             session.rollback()
             return
-        session.execute(
-            update(Document)
-            .where(Document.id == job.document_id)
-            .values(status=DocumentStatus.QUEUED)
-        )
+        self._update_document(session, job, status=DocumentStatus.QUEUED)
         self._add_event(
             session, job, "retry_scheduled", f"{message} Attempt {attempt + 1} will follow."
         )
@@ -401,18 +419,23 @@ class ProcessingService:
         except _JobTakenOverError:
             session.rollback()
             return
-        session.execute(
-            update(Document)
-            .where(Document.id == job.document_id)
-            .values(
-                status=DocumentStatus.FAILED,
-                error_code=code,
-                error_message=message,
-                processed_at=func.now(),
-            )
+        self._update_document(
+            session,
+            job,
+            status=DocumentStatus.FAILED,
+            error_code=code,
+            error_message=message,
+            processed_at=func.now(),
         )
-        self._add_event(session, job, "processing_failed", message, {"error_code": code})
+        is_indexing = job.job_type == JobType.SEARCH_INDEXING
+        event_type = "search_indexing_failed" if is_indexing else "processing_failed"
+        self._add_event(session, job, event_type, message, {"error_code": code})
         session.commit()
+
+    def _update_document(self, session: Session, job: ProcessingJob, **values: Any) -> None:
+        """Indexing leaves the document alone: it is finished, or another job works on it."""
+        if job.job_type != JobType.SEARCH_INDEXING:
+            session.execute(update(Document).where(Document.id == job.document_id).values(**values))
 
     def _update_owned_job(
         self, session: Session, job_id: uuid.UUID, attempt: int, **values: Any

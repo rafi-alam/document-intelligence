@@ -5,7 +5,14 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Document, Extraction, Invoice, InvoiceValidation, ProcessingJob
+from app.models import (
+    Document,
+    DocumentPage,
+    Extraction,
+    Invoice,
+    InvoiceValidation,
+    ProcessingJob,
+)
 from app.models.enums import DocumentStatus, JobStatus, JobType, ValidationStatus
 
 
@@ -13,6 +20,8 @@ from app.models.enums import DocumentStatus, JobStatus, JobType, ValidationStatu
 class Statistics:
     documents: dict[DocumentStatus, int]
     page_count: int
+    # Pages that semantic search does not find yet.
+    pages_to_index: int
     invoice_count: int
     # Invoices whose checks have not run yet are in none of these.
     invoices: dict[ValidationStatus, int]
@@ -41,12 +50,17 @@ def collect_statistics(session: Session) -> Statistics:
         .group_by(ProcessingJob.job_type)
     ).all()
 
+    pages_to_index = session.scalar(
+        select(func.count()).select_from(DocumentPage).where(DocumentPage.indexed_at.is_(None))
+    )
+
     by_status = {status: count for status, count, _ in documents}
     by_outcome = {status: count for status, count in invoices}
     by_type = {job_type: float(average) for job_type, average in seconds}
     return Statistics(
         documents={status: by_status.get(status, 0) for status in DocumentStatus},
         page_count=sum(pages or 0 for _, _, pages in documents),
+        pages_to_index=pages_to_index or 0,
         invoice_count=sum(by_outcome.values()),
         invoices={status: by_outcome.get(status, 0) for status in ValidationStatus},
         seconds={

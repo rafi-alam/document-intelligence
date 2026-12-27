@@ -40,7 +40,8 @@ blocked until the oldest of them is 15 minutes old.
 | --- | --- |
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Sign in, sign out, who am I |
 | `POST /documents` | Upload one or more files |
-| `GET /documents` | List and search documents |
+| `GET /documents` | List documents, and search by words |
+| `GET /search/semantic` | Search documents by meaning |
 | `GET /documents/{id}` | Status, progress and details |
 | `GET /documents/{id}/file` | The file as it was uploaded |
 | `GET /documents/{id}/pages` | Text, page by page |
@@ -53,7 +54,7 @@ blocked until the oldest of them is 15 minutes old.
 | `POST /invoices/{id}/corrections` | Correct or confirm values |
 | `GET /invoices/{id}/corrections` | Every correction of an invoice |
 | `GET /validations`, `GET /verifications`, `GET /verifications/summary` | See [validation](validation.md) |
-| `GET /statistics` | Counts by status, and processing times |
+| `GET /statistics` | Counts by status, pages waiting for semantic search, and processing times |
 | `GET /health`, `GET /health/live` | Whether the system runs |
 
 Uploading, processing again and correcting answer at once and do the slow part in the background.
@@ -76,6 +77,18 @@ the same three rows and returns the invoices themselves. With `q`, each document
 pages with the text around the first word.
 
 Example: <http://localhost:8000/api/v1/documents?q=invoice&date_from=2026-01-01>
+
+### By meaning
+
+`GET /search/semantic` finds documents about something, whatever words they use. `q` is a short
+description in English, and the other filters are the same. The closest document comes first, with up to
+three `passages` that say on which page or sheet the match is.
+
+Example: <http://localhost:8000/api/v1/search/semantic?q=office%20furniture>
+
+Every indexed document gets a place in the order, so the last ones have little to do with the
+question. `similarity` compares results with each other and is not a percentage: good matches are often
+only 0.2 to 0.5. See [search](search.md).
 
 ## Correcting
 
@@ -129,5 +142,6 @@ So do errors. `code` never changes, `message` is for people:
 - Line items can be corrected, but not added or removed.
 - A finding cannot be marked as accepted. An invoice with a discount, for example, stays `invalid`
   although a person has seen that it is right.
-- `q` looks at the text of the document, so it does not find corrected values. The filters do.
+- Both kinds of search look at the text of the document, so they do not find corrected values. The
+  filters do.
 - Only the first 200,000 characters of a page can be found with `q`.

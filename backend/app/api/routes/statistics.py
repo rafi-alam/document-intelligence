@@ -17,6 +17,7 @@ def get_statistics(session: SessionDep) -> StatisticsOut:
             total=sum(result.documents.values()),
             by_status=result.documents,
             pages=result.page_count,
+            pages_to_index=result.pages_to_index,
         ),
         invoices=InvoiceStatistics(
             total=result.invoice_count, by_validation_status=result.invoices

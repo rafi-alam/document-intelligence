@@ -20,6 +20,7 @@ celery_app.conf.update(
     broker_transport_options={"socket_connect_timeout": 3, "socket_timeout": 30},
     beat_schedule={
         "recover-lost-jobs": {"task": "recover_lost_jobs", "schedule": 60.0},
+        "index-new-pages": {"task": "index_new_pages", "schedule": 15.0},
     },
     beat_schedule_filename="/tmp/celerybeat-schedule",  # noqa: S108  (private to the container)
 )

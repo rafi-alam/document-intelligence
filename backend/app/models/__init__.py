@@ -3,6 +3,7 @@
 from app.models.correction import Correction
 from app.models.document import Document, DocumentPage, ProcessingEvent, ProcessingJob
 from app.models.invoice import Extraction, ExtractionCall, Invoice, LineItem
+from app.models.passage import PagePassage
 from app.models.user import SignInAttempt, User, UserSession
 from app.models.validation import InvoiceValidation, ValidationFinding, Verification
 
@@ -15,6 +16,7 @@ __all__ = [
     "Invoice",
     "InvoiceValidation",
     "LineItem",
+    "PagePassage",
     "ProcessingEvent",
     "ProcessingJob",
     "SignInAttempt",

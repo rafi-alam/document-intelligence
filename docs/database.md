@@ -1,11 +1,12 @@
 # Database
 
-These are the tables of tasks 1 to 4. Task 5 will add the data for semantic search in its own
-migration.
+These are all tables. Vectors for semantic search use the pgvector extension of PostgreSQL.
 
 ```mermaid
 erDiagram
     documents ||--o{ document_pages : has
+    document_pages ||--o{ page_passages : "is cut into"
+    documents ||--o{ page_passages : has
     documents ||--o{ processing_jobs : has
     documents ||--o{ processing_events : has
     processing_jobs |o--o{ processing_events : causes
@@ -55,12 +56,21 @@ erDiagram
         jsonb table_rows "spreadsheets only, with row and column"
         jsonb warnings
         bool requires_review
+        timestamptz indexed_at "null until semantic search can find it"
         timestamptz created_at
+    }
+    page_passages {
+        uuid page_id PK, FK
+        int position PK
+        uuid document_id FK
+        int start_offset "in the content of the page"
+        int end_offset
+        halfvec embedding "384 numbers that stand for the meaning"
     }
     processing_jobs {
         uuid id PK
         uuid document_id FK
-        string job_type "text_extraction, invoice_extraction, validation"
+        string job_type "text_extraction, invoice_extraction, validation, search_indexing"
         string status "queued, running, succeeded, failed"
         int attempts
         int progress_current
@@ -208,5 +218,8 @@ extraction again adds a new run and keeps the old one.
 A corrected value is a row in `corrections`, and changing it again adds another row. Code reads values
 with `Invoice.current_value`, which gives the corrected value if there is one.
 
-Results of the checks are the opposite: they follow from the invoices and the settings, so checking
-again replaces them. The history of a document records each time it was checked.
+`page_passages` also follows from other data and can be built again at any time. See
+[search](search.md).
+
+Results of the checks are the opposite of invoices: they follow from the invoices and the settings, so
+checking again replaces them. The history of a document records each time it was checked.

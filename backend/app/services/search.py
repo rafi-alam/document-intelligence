@@ -1,4 +1,4 @@
-"""Finds documents and invoices by words, by field and by status.
+"""Finds documents and invoices by words, by field and by status. By meaning: semantic_search.py.
 
 Only current invoices count, and for a corrected field only the corrected value.
 """
@@ -80,22 +80,8 @@ class SearchService:
         self, page: int, page_size: int, filters: DocumentFilters, invoice_filters: InvoiceFilters
     ) -> tuple[list[FoundDocument], int]:
         """Newest first."""
-        query = select(Document)
-        if filters.status is not None:
-            query = query.where(Document.status == filters.status)
-        if filters.file_type is not None:
-            query = query.where(Document.file_type == filters.file_type)
-        if conditions := _invoice_conditions(invoice_filters):
-            query = query.where(
-                Document.id.in_(_current_invoices(Invoice.document_id).where(*conditions))
-            )
+        query = filter_documents(filters, invoice_filters)
         words = _split(filters.words)
-        if words:
-            in_name = and_(
-                *(Document.original_filename.icontains(word, autoescape=True) for word in words)
-            )
-            in_text = Document.id.in_(select(DocumentPage.document_id).where(_has_words(words)))
-            query = query.where(or_(in_name, in_text))
         documents = self._session.scalars(
             _page(query.order_by(Document.created_at.desc(), Document.id), page, page_size)
         ).all()
@@ -166,6 +152,27 @@ class SearchService:
     def _count(self, query: Select[Any]) -> int:
         rows = query.with_only_columns(func.count(), maintain_column_froms=True)
         return self._session.scalar(rows) or 0
+
+
+def filter_documents(
+    filters: DocumentFilters, invoice_filters: InvoiceFilters
+) -> Select[tuple[Document]]:
+    query = select(Document)
+    if filters.status is not None:
+        query = query.where(Document.status == filters.status)
+    if filters.file_type is not None:
+        query = query.where(Document.file_type == filters.file_type)
+    if conditions := _invoice_conditions(invoice_filters):
+        query = query.where(
+            Document.id.in_(_current_invoices(Invoice.document_id).where(*conditions))
+        )
+    if words := _split(filters.words):
+        in_name = and_(
+            *(Document.original_filename.icontains(word, autoescape=True) for word in words)
+        )
+        in_text = Document.id.in_(select(DocumentPage.document_id).where(_has_words(words)))
+        query = query.where(or_(in_name, in_text))
+    return query
 
 
 def _page(query: Select[Any], page: int, page_size: int) -> Select[Any]:

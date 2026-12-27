@@ -1,13 +1,16 @@
 """Celery tasks. They only connect the queue to ProcessingService."""
 
 import uuid
+from functools import lru_cache
 
 from app.core.config import get_settings
 from app.db.session import get_session_factory
 from app.extraction.llm import ChatApiClient
 from app.processing.types import ReaderOptions
+from app.semantic.embedding import Embedder, LocalEmbedder
 from app.services.invoice_extraction import InvoiceExtractionService
 from app.services.processing import ProcessingService
+from app.services.search_index import SearchIndexService, add_index_jobs
 from app.services.storage import FileStorage
 from app.services.validation import ValidationService
 from app.validation.types import ValidationOptions
@@ -28,6 +31,12 @@ def _invoice_extraction() -> InvoiceExtractionService | None:
         reasoning_effort=settings.llm_reasoning_effort,
     )
     return InvoiceExtractionService(client, settings.llm_part_characters)
+
+
+@lru_cache
+def _embedder() -> Embedder:
+    settings = get_settings()
+    return LocalEmbedder(settings.search_model_dir, settings.ocr_threads)
 
 
 def _processing_service() -> ProcessingService:
@@ -54,6 +63,7 @@ def _processing_service() -> ProcessingService:
                 max_tax_rate=settings.validation_max_tax_rate,
             )
         ),
+        search_index=SearchIndexService(_embedder),
         invoice_extraction=_invoice_extraction(),
     )
 
@@ -66,3 +76,11 @@ def process_document(job_id: str) -> None:
 @celery_app.task(name="recover_lost_jobs", expires=60)
 def recover_lost_jobs() -> None:
     _processing_service().recover_lost_jobs(queue_is_empty=queue_is_empty())
+
+
+@celery_app.task(name="index_new_pages", expires=15)
+def index_new_pages() -> None:
+    with get_session_factory()() as session:
+        job_ids = add_index_jobs(session)
+    for job_id in job_ids:
+        enqueue_job(job_id)

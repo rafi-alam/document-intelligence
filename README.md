@@ -11,9 +11,9 @@ language model, checks them, and compares them with each other. The results are 
 | 2. AI information extraction | Built; accuracy not measured yet (task 7) |
 | 3. Data validation | Built, with PDF to PDF and PDF to Excel comparison |
 | 4. Backend API | Built, with sign-in, search, manual corrections and reprocessing |
-| 5. Database and search | Tables, keyword search and filters exist; semantic search is not started |
+| 5. Database and search | Built: keyword search, filters and semantic search |
 | 6. Frontend | Not started; use the API page below for now |
-| 7. Testing and evaluation | Tests for tasks 1 to 4 exist; the evaluation is not started |
+| 7. Testing and evaluation | Tests for tasks 1 to 5 exist; the evaluation is not started |
 
 The API listens only on your own computer. Before putting it on a network, add HTTPS in front of it.
 
@@ -64,6 +64,10 @@ Open <http://localhost:8000/docs>. To try it:
 8. Open **POST /api/v1/invoices/{invoice_id}/corrections** to correct a value. The `id` of an
    invoice is in <http://localhost:8000/api/v1/invoices>.
 
+9. Open <http://localhost:8000/api/v1/search/semantic?q=office%20furniture> to search by meaning.
+   Replace the words after `q=` with your own. New documents can be found this way after about half a
+   minute.
+
 Searching and correcting are described in [API](docs/api.md).
 
 For documents that were uploaded before the key was set, run
@@ -103,6 +107,7 @@ backend/
     models/       database tables
     processing/   readers for each file type, and OCR
     schemas/      shapes of requests and responses
+    semantic/     text to vectors, for search by meaning
     services/     the work: upload, storage, jobs, search, corrections, users
     validation/   checks on one invoice
     verification/ matching and comparing two invoices
@@ -110,9 +115,9 @@ backend/
     cli.py        managing users from the command line
   migrations/     database changes, in order
   tests/
-    unit/         readers, file checks, extraction, validation, comparison
+    unit/         readers, file checks, extraction, validation, comparison, vectors
     integration/  API, jobs and database together
-docs/             architecture, API, extraction, validation and database notes
+docs/             architecture, API, extraction, validation, search and database notes
 ```
 
 ## More
@@ -121,6 +126,7 @@ docs/             architecture, API, extraction, validation and database notes
 - [API: sign-in, endpoints, search and corrections](docs/api.md)
 - [How invoices are extracted](docs/extraction.md)
 - [How invoices are checked and compared](docs/validation.md)
+- [Search by words and by meaning](docs/search.md)
 - [Database](docs/database.md)
 - [Use of AI in development](docs/ai-disclosure.md)
 
@@ -137,6 +143,6 @@ uv pip compile --universal --python-version 3.13 --no-header requirements-dev.in
 After changing a table in `app/models`, create a migration and copy it out of the container:
 
 ```powershell
-docker compose exec api alembic revision --autogenerate --rev-id 0005 -m "describe the change"
+docker compose exec api alembic revision --autogenerate --rev-id 0006 -m "describe the change"
 docker compose cp api:/srv/backend/migrations/versions/. backend/migrations/versions/
 ```

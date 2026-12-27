@@ -158,7 +158,7 @@ def test_statistics(three_documents, client):
         "needs_review": 1,
         "failed": 0,
     }
-    assert body["documents"]["pages"] == 3
+    assert body["documents"]["pages"] == body["documents"]["pages_to_index"] == 3
     assert body["invoices"] == {
         "total": 3,
         "by_validation_status": {"valid": 2, "needs_review": 0, "invalid": 1},

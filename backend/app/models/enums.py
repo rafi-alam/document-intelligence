@@ -29,6 +29,8 @@ class JobType(StrEnum):
     TEXT_EXTRACTION = "text_extraction"
     INVOICE_EXTRACTION = "invoice_extraction"
     VALIDATION = "validation"
+    # Prepares the text for semantic search. The document is finished without it.
+    SEARCH_INDEXING = "search_indexing"
 
 
 class JobStatus(StrEnum):

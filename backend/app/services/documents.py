@@ -260,9 +260,13 @@ class DocumentService:
         return document
 
     def latest_job(self, document_id: uuid.UUID) -> ProcessingJob | None:
+        """The one that the status of the document is about."""
         return self._session.scalar(
             select(ProcessingJob)
-            .where(ProcessingJob.document_id == document_id)
+            .where(
+                ProcessingJob.document_id == document_id,
+                ProcessingJob.job_type != JobType.SEARCH_INDEXING,
+            )
             .order_by(ProcessingJob.created_at.desc())
             .limit(1)
         )

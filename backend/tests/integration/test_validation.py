@@ -279,4 +279,8 @@ def test_job_types(sessions, add_pdf):
     add_pdf()
     with sessions() as session:
         jobs = session.scalars(select(ProcessingJob.job_type).order_by(ProcessingJob.created_at))
-        assert list(jobs) == list(JobType)
+        assert list(jobs) == [
+            JobType.TEXT_EXTRACTION,
+            JobType.INVOICE_EXTRACTION,
+            JobType.VALIDATION,
+        ]

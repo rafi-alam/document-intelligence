@@ -69,6 +69,11 @@ class DocumentPage(IdMixin, Base):
         CheckConstraint("page_number > 0", name="page_number_positive"),
         CheckConstraint("ocr_confidence BETWEEN 0 AND 1", name="ocr_confidence_range"),
         Index(None, "search_vector", postgresql_using="gin"),
+        Index(
+            "ix_document_pages_not_indexed",
+            "document_id",
+            postgresql_where=text("indexed_at IS NULL"),
+        ),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))
@@ -94,6 +99,8 @@ class DocumentPage(IdMixin, Base):
         JSONB, default=list, server_default=text("'[]'::jsonb")
     )
     requires_review: Mapped[bool] = mapped_column(server_default="false")
+    # When the passages for semantic search were stored. A page without text has none.
+    indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[CreatedAt]
 
 

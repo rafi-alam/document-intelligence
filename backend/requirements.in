@@ -14,3 +14,6 @@ pillow
 openpyxl
 xlrd
 httpx2
+onnxruntime
+tokenizers
+pgvector

@@ -22,6 +22,7 @@ click==8.5.1
     #   click-didyoumean
     #   click-plugins
     #   click-repl
+    #   huggingface-hub
     #   uvicorn
 click-didyoumean==0.3.1
     # via celery
@@ -29,24 +30,36 @@ click-plugins==1.1.1.2
     # via celery
 click-repl==0.4.1
     # via celery
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via tqdm
 et-xmlfile==2.0.0
     # via openpyxl
 fastapi==0.169.0
     # via -r requirements.in
+filelock==4.7.0
+    # via huggingface-hub
 flatbuffers==26.12.11
     # via onnxruntime
+fsspec==2026.9.0
+    # via huggingface-hub
 h11==0.16.0
     # via
     #   httpcore2
     #   uvicorn
+hf-xet==1.8.2 ; platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+    # via huggingface-hub
 httpcore2==2.18.2 ; sys_platform != 'emscripten'
     # via httpx2
 httptools==0.9.0
     # via uvicorn
 httpx2==2.18.2
-    # via -r requirements.in
+    # via
+    #   -r requirements.in
+    #   huggingface-hub
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
+huggingface-hub==2.8.0
+    # via tokenizers
 idna==3.22
     # via
     #   anyio
@@ -66,7 +79,9 @@ numpy==2.5.5
     #   opencv-python-headless
     #   pymupdf
 onnxruntime==1.32.0
-    # via pymupdf
+    # via
+    #   -r requirements.in
+    #   pymupdf
 opencv-python-headless==5.1.0.95
     # via -r requirements.in
 openpyxl==3.1.5
@@ -75,8 +90,11 @@ opentelemetry-api==1.46.2
     # via fastapi
 packaging==26.3
     # via
+    #   huggingface-hub
     #   kombu
     #   onnxruntime
+pgvector==0.5.1
+    # via -r requirements.in
 pillow==13.0.0
     # via -r requirements.in
 prompt-toolkit==3.0.53
@@ -120,6 +138,7 @@ python-multipart==0.0.37
     # via -r requirements.in
 pyyaml==6.0.5
     # via
+    #   huggingface-hub
     #   pymupdf
     #   uvicorn
 redis==8.2.1
@@ -134,6 +153,10 @@ starlette==1.11.2
     # via fastapi
 tabulate==0.10.0
     # via pymupdf
+tokenizers==1.0.1
+    # via -r requirements.in
+tqdm==4.70.2
+    # via huggingface-hub
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
     #   httpcore2
@@ -144,6 +167,7 @@ typing-extensions==4.16.0
     #   anyio
     #   click-repl
     #   fastapi
+    #   huggingface-hub
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
