@@ -1,0 +1,82 @@
+"""Request and response shapes for the document endpoints."""
+
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from app.models.enums import DocumentStatus, FileType, JobStatus, TextSource
+from app.schemas.common import ErrorDetail
+
+
+class _FromDatabase(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class WarningOut(BaseModel):
+    code: str
+    message: str
+
+
+class DocumentSummary(_FromDatabase):
+    id: uuid.UUID
+    original_filename: str
+    file_type: FileType
+    size_bytes: int
+    status: DocumentStatus
+    page_count: int | None
+    error_code: str | None
+    error_message: str | None
+    created_at: datetime
+    processed_at: datetime | None
+
+
+class JobOut(_FromDatabase):
+    id: uuid.UUID
+    status: JobStatus
+    attempts: int
+    progress_current: int
+    progress_total: int | None
+    error_code: str | None
+    error_message: str | None
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class DocumentDetail(DocumentSummary):
+    mime_type: str
+    sha256: str
+    file_metadata: dict[str, Any] | None
+    warnings: list[WarningOut]
+    latest_job: JobOut | None = None
+
+
+class PageOut(_FromDatabase):
+    page_number: int
+    text_source: TextSource
+    content: str
+    ocr_confidence: float | None
+    sheet_name: str | None
+    table_rows: list[dict[str, Any]] | None
+    warnings: list[WarningOut]
+    requires_review: bool
+
+
+class EventOut(_FromDatabase):
+    event_type: str
+    message: str
+    details: dict[str, Any] | None
+    created_at: datetime
+
+
+class UploadResult(BaseModel):
+    filename: str
+    status: Literal["accepted", "duplicate", "rejected"]
+    # The new document, or for a duplicate the one that is already stored.
+    document: DocumentSummary | None = None
+    error: ErrorDetail | None = None
+
+
+class UploadResponse(BaseModel):
+    results: list[UploadResult]

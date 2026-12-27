@@ -1,0 +1,321 @@
+"""Runs text extraction jobs and recovers lost ones.
+
+PostgreSQL holds the truth about every job; the queue only says "look at this one". Losing,
+repeating or delaying a queue message is therefore harmless.
+"""
+
+import logging
+import uuid
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import Integer, func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.models import Document, DocumentPage, ProcessingEvent, ProcessingJob
+from app.models.enums import DocumentStatus, JobStatus
+from app.processing.readers import open_reader
+from app.processing.types import DocumentError, PageResult, Reader, ReaderOptions
+from app.services.storage import FileStorage
+
+logger = logging.getLogger(__name__)
+
+# (job id, seconds to wait)
+type EnqueueLater = Callable[[uuid.UUID, int], None]
+
+_RETRY_DELAY_SECONDS = 30
+_ORPHAN_AFTER = timedelta(minutes=1)
+
+
+class _JobTakenOverError(Exception):
+    """Another worker owns this job now, so this one must stop writing."""
+
+
+class ProcessingService:
+    def __init__(
+        self,
+        sessions: sessionmaker[Session],
+        storage: FileStorage,
+        enqueue: EnqueueLater,
+        options: ReaderOptions,
+        max_attempts: int,
+        stale_after_seconds: int,
+    ) -> None:
+        self._sessions = sessions
+        self._storage = storage
+        self._enqueue = enqueue
+        self._options = options
+        self._max_attempts = max_attempts
+        self._stale_after = timedelta(seconds=stale_after_seconds)
+
+    def run(self, job_id: uuid.UUID) -> None:
+        with self._sessions() as session:
+            job = self._claim(session, job_id)
+            if job is None:
+                logger.info("Job skipped, not waiting to run", extra={"job_id": job_id})
+                return
+            attempt = job.attempts
+            document = session.get_one(Document, job.document_id)
+            log_context = {"job_id": job_id, "document_id": document.id, "attempt": attempt}
+            logger.info("Processing started", extra=log_context)
+            try:
+                self._extract(session, job, attempt, document)
+            except _JobTakenOverError:
+                session.rollback()
+                logger.warning("Job was taken over by another worker", extra=log_context)
+            except DocumentError as error:
+                session.rollback()
+                logger.info("Document rejected", extra={**log_context, "error_code": error.code})
+                self._fail(session, job_id, attempt, error.code, error.message)
+            except Exception:
+                session.rollback()
+                logger.exception("Processing crashed", extra=log_context)
+                self._retry_or_fail(
+                    session, job_id, attempt, "internal_error", "Processing stopped unexpectedly."
+                )
+            else:
+                logger.info("Processing finished", extra=log_context)
+
+    def recover_lost_jobs(self, queue_is_empty: bool) -> int:
+        """Bring back jobs whose worker died or whose queue message was lost."""
+        recovered = 0
+        with self._sessions() as session:
+            stale = session.execute(
+                select(ProcessingJob.id, ProcessingJob.attempts).where(
+                    ProcessingJob.status == JobStatus.RUNNING,
+                    ProcessingJob.heartbeat_at < func.now() - self._stale_after,
+                )
+            ).all()
+            for job_id, attempt in stale:
+                self._retry_or_fail(
+                    session, job_id, attempt, "worker_lost", "The worker stopped before finishing."
+                )
+                recovered += 1
+
+            # While messages remain in the queue, waiting jobs are only waiting their turn.
+            if queue_is_empty:
+                orphaned = session.scalars(
+                    update(ProcessingJob)
+                    .where(
+                        ProcessingJob.status == JobStatus.QUEUED,
+                        ProcessingJob.heartbeat_at < func.now() - _ORPHAN_AFTER,
+                    )
+                    .values(heartbeat_at=func.now())
+                    .returning(ProcessingJob.id)
+                ).all()
+                session.commit()
+                for job_id in orphaned:
+                    self._enqueue(job_id, 0)
+                    recovered += 1
+        if recovered:
+            logger.warning("Recovered lost jobs", extra={"count": recovered})
+        return recovered
+
+    def _claim(self, session: Session, job_id: uuid.UUID) -> ProcessingJob | None:
+        """Take the job if it is still waiting. Only one worker can succeed."""
+        job = session.scalar(
+            update(ProcessingJob)
+            .where(ProcessingJob.id == job_id, ProcessingJob.status == JobStatus.QUEUED)
+            .values(
+                status=JobStatus.RUNNING,
+                attempts=ProcessingJob.attempts + 1,
+                started_at=func.now(),
+                heartbeat_at=func.now(),
+                error_code=None,
+                error_message=None,
+            )
+            .returning(ProcessingJob)
+        )
+        if job is None:
+            return None
+        session.execute(
+            update(Document)
+            .where(Document.id == job.document_id)
+            .values(status=DocumentStatus.PROCESSING)
+        )
+        self._add_event(session, job, "processing_started", f"Attempt {job.attempts} started.")
+        session.commit()
+        return job
+
+    def _extract(
+        self, session: Session, job: ProcessingJob, attempt: int, document: Document
+    ) -> None:
+        # Pages stored by an earlier attempt are kept, so a long document resumes where it stopped.
+        stored = set(
+            session.scalars(
+                select(DocumentPage.page_number).where(DocumentPage.document_id == document.id)
+            )
+        )
+        path = self._storage.path_for(document.storage_key)
+        with open_reader(path, self._options) as reader:
+            self._record_progress(session, job.id, attempt, len(stored), reader.page_count)
+            session.commit()
+            for count, page in enumerate(reader.pages(stored), start=len(stored) + 1):
+                self._store_page(session, document.id, page)
+                self._record_progress(session, job.id, attempt, count, reader.page_count)
+                session.commit()
+            self._finish(session, job, attempt, document, reader)
+
+    def _store_page(self, session: Session, document_id: uuid.UUID, page: PageResult) -> None:
+        session.execute(
+            insert(DocumentPage)
+            .values(
+                document_id=document_id,
+                page_number=page.page_number,
+                text_source=page.text_source,
+                content=page.content,
+                ocr_confidence=page.ocr_confidence,
+                sheet_name=page.sheet_name,
+                table_rows=page.table_rows,
+                warnings=[warning.as_dict() for warning in page.warnings],
+                requires_review=page.requires_review,
+            )
+            .on_conflict_do_nothing(index_elements=["document_id", "page_number"])
+        )
+
+    def _record_progress(
+        self, session: Session, job_id: uuid.UUID, attempt: int, current: int, total: int | None
+    ) -> None:
+        self._update_owned_job(
+            session, job_id, attempt, progress_current=current, progress_total=total
+        )
+
+    def _finish(
+        self,
+        session: Session,
+        job: ProcessingJob,
+        attempt: int,
+        document: Document,
+        reader: Reader,
+    ) -> None:
+        unreadable = DocumentPage.warnings.contains([{"code": "page_unreadable"}])
+        page_count, unreadable_count, review_count, sources = session.execute(
+            select(
+                func.count(),
+                func.count().filter(unreadable),
+                func.sum(DocumentPage.requires_review.cast(Integer)),
+                func.array_agg(DocumentPage.text_source.distinct()),
+            ).where(DocumentPage.document_id == document.id)
+        ).one()
+        if unreadable_count == page_count:
+            raise DocumentError("unreadable_file", "None of the pages could be read.")
+
+        needs_review = bool(review_count) or any(w.requires_review for w in reader.warnings)
+        self._update_owned_job(
+            session,
+            job.id,
+            attempt,
+            status=JobStatus.SUCCEEDED,
+            progress_current=page_count,
+            progress_total=page_count,
+            finished_at=func.now(),
+        )
+        document.status = DocumentStatus.NEEDS_REVIEW if needs_review else DocumentStatus.COMPLETED
+        document.page_count = page_count
+        document.file_metadata = {**reader.metadata, "text_sources": sorted(sources)}
+        document.warnings = [warning.as_dict() for warning in reader.warnings]
+        document.processed_at = func.now()
+        self._add_event(
+            session,
+            job,
+            "processing_finished",
+            f"Text was read from {page_count:,} page(s); {review_count or 0:,} need a check.",
+            {"page_count": page_count, "pages_to_review": review_count or 0},
+        )
+        session.commit()
+
+    def _retry_or_fail(
+        self, session: Session, job_id: uuid.UUID, attempt: int, code: str, message: str
+    ) -> None:
+        if attempt >= self._max_attempts:
+            self._fail(session, job_id, attempt, code, message)
+            return
+        try:
+            job = self._update_owned_job(
+                session,
+                job_id,
+                attempt,
+                status=JobStatus.QUEUED,
+                error_code=code,
+                error_message=message,
+            )
+        except _JobTakenOverError:
+            session.rollback()
+            return
+        session.execute(
+            update(Document)
+            .where(Document.id == job.document_id)
+            .values(status=DocumentStatus.QUEUED)
+        )
+        self._add_event(
+            session, job, "retry_scheduled", f"{message} Attempt {attempt + 1} will follow."
+        )
+        session.commit()
+        self._enqueue(job_id, _RETRY_DELAY_SECONDS * attempt)
+
+    def _fail(
+        self, session: Session, job_id: uuid.UUID, attempt: int, code: str, message: str
+    ) -> None:
+        try:
+            job = self._update_owned_job(
+                session,
+                job_id,
+                attempt,
+                status=JobStatus.FAILED,
+                error_code=code,
+                error_message=message,
+                finished_at=func.now(),
+            )
+        except _JobTakenOverError:
+            session.rollback()
+            return
+        session.execute(
+            update(Document)
+            .where(Document.id == job.document_id)
+            .values(
+                status=DocumentStatus.FAILED,
+                error_code=code,
+                error_message=message,
+                processed_at=func.now(),
+            )
+        )
+        self._add_event(session, job, "processing_failed", message, {"error_code": code})
+        session.commit()
+
+    def _update_owned_job(
+        self, session: Session, job_id: uuid.UUID, attempt: int, **values: Any
+    ) -> ProcessingJob:
+        """Change the job only while this attempt still owns it."""
+        job = session.scalar(
+            update(ProcessingJob)
+            .where(
+                ProcessingJob.id == job_id,
+                ProcessingJob.attempts == attempt,
+                ProcessingJob.status == JobStatus.RUNNING,
+            )
+            .values(heartbeat_at=func.now(), **values)
+            .returning(ProcessingJob)
+        )
+        if job is None:
+            raise _JobTakenOverError
+        return job
+
+    def _add_event(
+        self,
+        session: Session,
+        job: ProcessingJob,
+        event_type: str,
+        message: str,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        session.add(
+            ProcessingEvent(
+                document_id=job.document_id,
+                job_id=job.id,
+                event_type=event_type,
+                message=message,
+                details=details,
+            )
+        )

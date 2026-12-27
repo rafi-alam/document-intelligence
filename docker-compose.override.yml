@@ -1,0 +1,39 @@
+# Development settings, loaded automatically by "docker compose up".
+
+x-development: &development
+  build:
+    target: development
+  image: document-intelligence-backend:dev
+  environment:
+    ENVIRONMENT: development
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DATABASE_PORT:-5433}:5432"
+
+  migrate:
+    <<: *development
+
+  api:
+    <<: *development
+    # With "docker compose up --watch", edited files are copied in and the API reloads.
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /srv/backend
+          ignore: [.venv/, "**/__pycache__/"]
+        - action: rebuild
+          path: ./backend/requirements.txt
+
+  worker:
+    <<: *development
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/app
+          target: /srv/backend/app
+
+  scheduler:
+    <<: *development

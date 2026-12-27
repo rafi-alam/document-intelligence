@@ -1,0 +1,15 @@
+# Direct runtime dependencies. After editing, regenerate requirements.txt (see README).
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+sqlalchemy
+psycopg[binary]
+alembic
+celery[redis]
+pymupdf
+opencv-python-headless
+numpy
+pillow
+openpyxl
+xlrd
