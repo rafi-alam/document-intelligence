@@ -88,6 +88,10 @@ def test_history_of_corrections(client, add_pdf, only_invoice, correct, run_jobs
         (None, "Harbor Coffee"),
     ]
     assert [row["is_current"] for row in rows] == [True, False, False]
+    document_id = client.get(f"{API}/invoices/{invoice_id}").json()["document_id"]
+    listed = client.get(f"{API}/documents/{document_id}/corrections", params={"page_size": 2})
+    assert listed.json()["total"] == 3
+    assert listed.json()["items"] == [{**row, "invoice_position": 1} for row in rows[:2]]
     current = client.get(f"{API}/invoices/{invoice_id}").json()["customer_name"]
     assert (current["value"], current["state"]) == (None, "corrected")
 

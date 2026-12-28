@@ -2,11 +2,17 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-from app.models import Invoice, InvoiceValidation, Verification
+from app.models import (
+    FindingAcceptance,
+    Invoice,
+    InvoiceValidation,
+    ValidationFinding,
+    Verification,
+)
 from app.models.enums import (
     ComparisonStatus,
     MatchStatus,
@@ -15,7 +21,12 @@ from app.models.enums import (
     ValidationStatus,
     VerificationKind,
 )
+from app.processing.text import clean_text
 from app.schemas.invoices import SourceOut
+
+
+def _clean(value: object) -> object:
+    return clean_text(value).strip() if isinstance(value, str) else value
 
 
 class InvoiceReference(BaseModel):
@@ -40,9 +51,42 @@ class InvoiceReference(BaseModel):
         )
 
 
+class AcceptanceOut(BaseModel):
+    """A person looked at a finding and accepted it as it is."""
+
+    id: uuid.UUID
+    reason: str
+    accepted_by: str | None
+    accepted_at: datetime
+
+    @classmethod
+    def from_row(cls, row: FindingAcceptance) -> Self:
+        return cls(
+            id=row.id, reason=row.reason, accepted_by=row.username, accepted_at=row.created_at
+        )
+
+
+class AcceptanceIn(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "finding_ids": ["6f1c1c0e-7f0e-4c8a-9d0b-2f5a54a3b111"],
+                    "reason": "A delivery charge is included.",
+                }
+            ]
+        },
+    )
+
+    finding_ids: list[uuid.UUID] = Field(min_length=1, max_length=1000)
+    reason: Annotated[str, BeforeValidator(_clean), Field(min_length=1, max_length=1000)]
+
+
 class FindingOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: uuid.UUID = Field(description="Changes each time the invoice is checked")
     rule: ValidationRule = Field(description="The type of problem")
     severity: Severity
     field: str | None
@@ -55,6 +99,15 @@ class FindingOut(BaseModel):
     verification_id: uuid.UUID | None = Field(
         description="The comparison with another invoice that found this"
     )
+    acceptance: AcceptanceOut | None = Field(
+        default=None, description="Set when a person accepted this. It then no longer counts"
+    )
+
+    @classmethod
+    def from_row(cls, row: ValidationFinding, acceptance: FindingAcceptance | None) -> Self:
+        finding = cls.model_validate(row)
+        finding.acceptance = AcceptanceOut.from_row(acceptance) if acceptance else None
+        return finding
 
 
 class ValidationOut(BaseModel):
@@ -74,7 +127,9 @@ class ValidationOut(BaseModel):
             status=row.status,
             requires_review=row.status != ValidationStatus.VALID,
             checks=row.checks,
-            findings=[FindingOut.model_validate(finding) for finding in row.findings],
+            findings=[
+                FindingOut.from_row(finding, row.acceptance_of(finding)) for finding in row.findings
+            ],
             validated_at=row.created_at,
         )
 

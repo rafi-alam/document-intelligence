@@ -12,10 +12,11 @@ language model, checks them, and compares them with each other. The results are 
 | 3. Data validation | Built, with PDF to PDF and PDF to Excel comparison |
 | 4. Backend API | Built, with sign-in, search, manual corrections and reprocessing |
 | 5. Database and search | Built: keyword search, filters and semantic search |
-| 6. Frontend | Not started; use the API page below for now |
-| 7. Testing and evaluation | Tests for tasks 1 to 5 exist; the evaluation is not started |
+| 6. Frontend | Built: overview, upload, documents, review, corrections, comparisons, history and search |
+| 7. Testing and evaluation | Tests for tasks 1 to 6 exist; the evaluation is not started |
 
-The API listens only on your own computer. Before putting it on a network, add HTTPS in front of it.
+The system listens only on your own computer. Before putting it on a network, add HTTPS in front of
+it.
 
 ## Start it (Windows PowerShell)
 
@@ -47,31 +48,19 @@ user, once. It asks for a password of at least 12 characters. Nothing appears wh
 docker compose exec api python -m app.cli create-user rafi
 ```
 
-Open <http://localhost:8000/docs>. To try it:
+Open <http://localhost:3000> and sign in. To try it:
 
-1. Choose **Authorize** at the top right, enter the user name and password, leave the other boxes
-   empty, choose **Authorize** again and then **Close**.
-2. Open **POST /api/v1/documents**, choose **Try it out**, choose a file and
-   choose **Execute**. **Add string item** adds room for another file.
-3. Copy the `id` of a document from the answer.
-4. Open **GET /api/v1/documents/{document_id}**, paste the id and execute. `status` moves from
-   `queued` to `processing` to `completed`, `needs_review` or `failed`.
-5. Open **GET /api/v1/documents/{document_id}/pages** the same way to see the text.
-6. Open **GET /api/v1/documents/{document_id}/invoices** to see the invoices.
-7. Open <http://localhost:8000/api/v1/validations> in the browser to see what the checks found in
-   every invoice, and <http://localhost:8000/api/v1/verifications> to see invoices that appear in
-   more than one place. No id is needed.
-8. Open **POST /api/v1/invoices/{invoice_id}/corrections** to correct a value. The `id` of an
-   invoice is in <http://localhost:8000/api/v1/invoices>.
+1. Choose **Upload** and drop some files, or choose them. Each shows its progress.
+2. When a file is done, choose **Review** or **Open** beside it.
+3. Select a value to see where it is in the document. Correct what is wrong, or accept a problem as
+   it is and say why.
+4. **Documents** lists everything, with filters. **Search** finds documents by meaning or by exact
+   words. New documents can be found by meaning after about half a minute.
 
-9. Open <http://localhost:8000/api/v1/search/semantic?q=office%20furniture> to search by meaning.
-   Replace the words after `q=` with your own. New documents can be found this way after about half a
-   minute.
+How the pages work is described in [Web application](docs/frontend.md). Everything can also be done
+without them, on the API page <http://localhost:8000/docs>. See [API](docs/api.md).
 
-Searching and correcting are described in [API](docs/api.md).
-
-For documents that were uploaded before the key was set, run
-**POST /api/v1/documents/{document_id}/extraction** once.
+Documents that were uploaded before the key was set have the button **Find invoices**.
 
 | To do this | Run |
 | --- | --- |
@@ -83,7 +72,8 @@ For documents that were uploaded before the key was set, run
 
 In `docker compose ps -a`, `migrate` should say `Exited (0)`. It sets up the database and stops.
 
-If a port is already in use, change `API_PORT` or `DATABASE_PORT` in `.env` and start again.
+If a port is already in use, change `API_PORT`, `WEB_PORT` or `DATABASE_PORT` in `.env`
+and start again. After changing `WEB_PORT`, set the same port in `CORS_ORIGINS`.
 
 ## Run the tests
 
@@ -93,7 +83,12 @@ With the system started:
 docker compose exec api pytest
 ```
 
-The tests use a separate database, so they do not touch your documents.
+The tests use a separate database, so they do not touch your documents. The web application has its
+own tests:
+
+```powershell
+docker compose run --rm --build web-checks
+```
 
 ## Folder structure
 
@@ -117,13 +112,22 @@ backend/
   tests/
     unit/         readers, file checks, extraction, validation, comparison, vectors
     integration/  API, jobs and database together
-docs/             architecture, API, extraction, validation, search and database notes
+frontend/
+  src/
+    app/          addresses of the pages
+    features/     one folder for each part, such as upload, review and search
+    components/   buttons, fields and other shared parts
+    api/          calls to the backend, and their types
+    format/       amounts, dates and codes, written for people
+  tests/          same folders as src
+docs/             architecture, API, web application, extraction, validation, search, database
 ```
 
 ## More
 
 - [Architecture](docs/architecture.md)
 - [API: sign-in, endpoints, search and corrections](docs/api.md)
+- [Web application: pages, folders and development](docs/frontend.md)
 - [How invoices are extracted](docs/extraction.md)
 - [How invoices are checked and compared](docs/validation.md)
 - [Search by words and by meaning](docs/search.md)
@@ -143,6 +147,6 @@ uv pip compile --universal --python-version 3.13 --no-header requirements-dev.in
 After changing a table in `app/models`, create a migration and copy it out of the container:
 
 ```powershell
-docker compose exec api alembic revision --autogenerate --rev-id 0006 -m "describe the change"
+docker compose exec api alembic revision --autogenerate --rev-id 0007 -m "describe the change"
 docker compose cp api:/srv/backend/migrations/versions/. backend/migrations/versions/
 ```

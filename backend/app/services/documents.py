@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -16,6 +16,7 @@ from app.models import (
     Document,
     DocumentPage,
     Extraction,
+    FindingAcceptance,
     Invoice,
     ProcessingEvent,
     ProcessingJob,
@@ -181,15 +182,24 @@ class DocumentService:
         return self._start_validation(document)
 
     def _check_nothing_corrected(self, document: Document) -> None:
-        """New invoices start without corrections, so a person has to agree to that."""
-        correction = self._session.scalar(
-            select(Correction.id)
-            .join(Invoice, Invoice.id == Correction.invoice_id)
+        """New invoices start without corrections and accepted findings, so a person has to agree
+        to that."""
+        invoice_ids = (
+            select(Invoice.id)
             .join(Extraction, Extraction.id == Invoice.extraction_id)
             .where(Extraction.document_id == document.id, Extraction.is_current)
-            .limit(1)
         )
-        if correction is not None:
+        has_decisions = self._session.scalar(
+            select(
+                or_(
+                    exists().where(Correction.invoice_id.in_(invoice_ids)),
+                    exists().where(
+                        FindingAcceptance.invoice_id.in_(invoice_ids), FindingAcceptance.is_current
+                    ),
+                )
+            )
+        )
+        if has_decisions:
             raise CorrectionsWouldBeLostError
 
     def _failed_in_validation(self, document: Document) -> bool:

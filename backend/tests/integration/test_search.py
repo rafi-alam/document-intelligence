@@ -140,6 +140,11 @@ def test_original_file(tmp_path, client, upload, storage):
     assert response.headers["Content-Type"] == "application/pdf"
     assert response.headers["Content-Disposition"].startswith("inline")
     assert response.headers["X-Content-Type-Options"] == "nosniff"
+    saved = client.get(f"{API}/documents/{pdf_id}/file", params={"download": True})
+    assert saved.headers["content-disposition"].startswith("attachment")
+    # The web app reads long PDFs in parts.
+    part = client.get(f"{API}/documents/{pdf_id}/file", headers={"Range": "bytes=0-3"})
+    assert (part.status_code, part.content) == (206, b"%PDF")
     response = client.get(f"{API}/documents/{csv_id}/file")
     assert response.headers["Content-Disposition"].startswith("attachment")
     for stored in storage.path_for("documents").rglob("*.pdf"):

@@ -22,6 +22,8 @@ erDiagram
     invoices ||--o{ corrections : "is corrected by"
     line_items |o--o{ corrections : "is corrected by"
     users |o--o{ corrections : makes
+    invoices ||--o{ finding_acceptances : has
+    users |o--o{ finding_acceptances : makes
     users |o--o{ processing_events : "asks for"
     users ||--o{ user_sessions : has
 
@@ -188,6 +190,20 @@ erDiagram
         uuid user_id FK
         timestamptz created_at
     }
+    finding_acceptances {
+        uuid id PK
+        uuid invoice_id FK
+        string rule "this and the next five: what the finding said"
+        string field
+        int line_item
+        text description
+        text expected_value
+        text actual_value
+        text reason
+        bool is_current "false once a person took it back"
+        uuid user_id FK
+        timestamptz created_at
+    }
     users {
         uuid id PK
         string username UK
@@ -223,3 +239,6 @@ with `Invoice.current_value`, which gives the corrected value if there is one.
 
 Results of the checks are the opposite of invoices: they follow from the invoices and the settings, so
 checking again replaces them. The history of a document records each time it was checked.
+
+Because findings are replaced, `finding_acceptances` does not point to one. It repeats what the finding
+said, and a finding that says the same after the next check counts as accepted too.

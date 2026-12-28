@@ -16,11 +16,13 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import (
     Document,
     Extraction,
+    FindingAcceptance,
     Invoice,
     InvoiceValidation,
     ProcessingEvent,
     ValidationFinding,
 )
+from app.models.acceptance import FINDING_IDENTITY
 from app.models.enums import DocumentStatus, Severity, ValidationStatus
 from app.services.validation_records import finding_rows, to_record
 from app.services.verification import VerificationService, lock_comparisons
@@ -119,6 +121,30 @@ class ValidationService:
             session.execute(insert(ValidationFinding), findings)
 
 
+def is_accepted() -> Any:
+    """Condition for a ValidationFinding: a person accepted it as it is."""
+    same = (
+        getattr(FindingAcceptance, name).is_not_distinct_from(getattr(ValidationFinding, name))
+        for name in FINDING_IDENTITY
+    )
+    return (
+        select(FindingAcceptance.id)
+        .where(FindingAcceptance.is_current, *same)
+        .correlate(ValidationFinding)
+        .exists()
+    )
+
+
+def refresh_status(session: Session, document: Document) -> None:
+    """Decide again whether a document needs review, after a person accepted something in it.
+
+    Needs lock_comparisons, and a document that is not being processed.
+    """
+    _update_status(session, document.id, ())
+    needs_review = document_needs_review(session, document)
+    document.status = DocumentStatus.NEEDS_REVIEW if needs_review else DocumentStatus.COMPLETED
+
+
 def document_needs_review(session: Session, document: Document) -> bool:
     """True for doubtful text, no invoice at all, or an invoice that is not valid."""
     if document.text_requires_review:
@@ -166,9 +192,9 @@ def _is_any_of(column: Any, ids: Collection[uuid.UUID]) -> Any:
 
 
 def _update_status(session: Session, document_id: uuid.UUID, others: Collection[uuid.UUID]) -> None:
-    """The one place that decides the status: it follows from the findings."""
+    """The one place that decides the status: it follows from the findings that nobody accepted."""
     findings = select(ValidationFinding.id).where(
-        ValidationFinding.invoice_id == InvoiceValidation.invoice_id
+        ValidationFinding.invoice_id == InvoiceValidation.invoice_id, ~is_accepted()
     )
     status = case(
         (

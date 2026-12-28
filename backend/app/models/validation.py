@@ -20,6 +20,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, IdMixin, enum_column
+from app.models.acceptance import FINDING_IDENTITY, FindingAcceptance
 from app.models.enums import (
     MatchStatus,
     Severity,
@@ -63,6 +64,19 @@ class InvoiceValidation(Base):
         "ValidationFinding.verification_id, ValidationFinding.position)",
         passive_deletes=True,
     )
+    acceptances: Mapped[list[FindingAcceptance]] = relationship(
+        primaryjoin="and_(InvoiceValidation.invoice_id == foreign(FindingAcceptance.invoice_id), "
+        "FindingAcceptance.is_current)",
+        viewonly=True,
+    )
+
+    def acceptance_of(self, finding: ValidationFinding) -> FindingAcceptance | None:
+        for acceptance in self.acceptances:
+            if all(
+                getattr(acceptance, name) == getattr(finding, name) for name in FINDING_IDENTITY
+            ):
+                return acceptance
+        return None
 
 
 class Verification(IdMixin, Base):

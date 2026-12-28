@@ -37,3 +37,11 @@ services:
 
   scheduler:
     <<: *development
+
+  # Style, types and tests of the web app: docker compose run --rm --build web-checks
+  web-checks:
+    profiles: [checks]
+    build:
+      context: ./frontend
+      target: checks
+    image: document-intelligence-web:checks

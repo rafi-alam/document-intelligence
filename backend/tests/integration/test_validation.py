@@ -6,8 +6,8 @@ from sqlalchemy import func, select, update
 
 from app.models import Extraction, Invoice, InvoiceValidation, ProcessingJob, Verification
 from app.models.enums import JobStatus, JobType
-from tests.fake_model import invoices
-from tests.sample_files import ROW, digital_pdf
+from tests.fake_model import invoices, sheet
+from tests.sample_files import ROW, digital_pdf, workbook
 
 API = "/api/v1"
 
@@ -244,6 +244,65 @@ def test_two_copies_checked_at_the_same_moment(client, add_pdf, sessions, proces
         assert rules(validations(document_id)[0]) == ["duplicate_invoice"]
 
 
+def test_rows_of_a_sheet(client, add_pdf, add_list, validations):
+    add_pdf()
+    listed = add_list(["INV-20417", *ROW[1:4], 1300, 187.5, 1487.5], ["INV-20500", *ROW[1:]])
+    url = f"{API}/documents/{listed}/pages/1/invoices"
+    page = client.get(url).json()
+    assert page["title_row"] == 1
+    assert (page["titles"]["A"], page["titles"]["G"]) == ("invoice_number", "total")
+    assert page["invoices"] == [
+        {
+            "position": 1,
+            "validation_status": "invalid",
+            "rows": [2],
+            "open_cells": {"E2": "error", "G2": "error"},
+        },
+        {"position": 2, "validation_status": "valid", "rows": [3], "open_cells": {}},
+    ]
+
+    first = validations(listed)[0]
+    [pair] = client.get(
+        f"{API}/verifications", params={"invoice_id": first["invoice"]["invoice_id"]}
+    ).json()["items"]
+    assert {f["verification_id"] for f in first["findings"]} == {pair["id"]}
+
+    accepted = {"finding_ids": [f["id"] for f in first["findings"]], "reason": "An old list."}
+    invoice_url = f"{API}/invoices/{first['invoice']['invoice_id']}"
+    assert client.post(f"{invoice_url}/acceptances", json=accepted).status_code == 201
+    changed = client.get(url).json()["invoices"][0]
+    assert (changed["validation_status"], changed["open_cells"]) == ("valid", {})
+
+    # Nothing is decided while the checks run again.
+    client.post(f"{invoice_url}/corrections", json={"fields": {"total": "1437.50"}})
+    changed = client.get(url).json()["invoices"][0]
+    assert (changed["validation_status"], changed["rows"]) == (None, [2])
+
+
+def test_long_sheets_and_rows_that_belong_together(client, tmp_path, upload, run_jobs, model):
+    """The titles are on the first block of rows, and an invoice can have several rows."""
+    titles = ["No", "Item", "Amount", "Total (USD)"]
+    rows = [[f"INV-{n // 2}", f"Item {n}", 10, 20] for n in range(600)]
+    path = workbook(tmp_path / "long.xlsx", {"S": [["Our list"], titles, *rows]})
+    columns = dict(
+        zip(["invoice_number", "description", "line_total", "total"], "ABCD", strict=True)
+    )
+    model.replies.append(sheet("one_row_per_line_item", header_row=2, **columns))
+    document_id = upload(path).json()["results"][0]["document"]["id"]
+    run_jobs()
+    pages = [
+        client.get(f"{API}/documents/{document_id}/pages/{number}/invoices").json()
+        for number in (1, 2, 3)
+    ]
+    assert [page["title_row"] for page in pages] == [2, 2, None]
+    assert pages[1]["titles"]["D"] == "Total (USD)"
+    # The currency was read from the title, which is not a row of the invoice.
+    assert pages[0]["invoices"][0]["rows"] == [3, 4]
+    assert [row for page in pages for one in page["invoices"] for row in one["rows"]] == list(
+        range(3, 603)
+    )
+
+
 def test_document_without_invoices_cannot_be_checked(tmp_path, client, upload):
     path = digital_pdf(tmp_path / "a.pdf")
     document_id = upload(path).json()["results"][0]["document"]["id"]
@@ -262,6 +321,7 @@ def test_unknown_documents(client):
         ("verifications/summary", {"document_a_id": unknown, "document_b_id": unknown}),
     ):
         assert client.get(f"{API}/{path}", params=params).status_code == 404
+    assert client.get(f"{API}/documents/{unknown}/pages/1/invoices").status_code == 404
     assert client.post(f"{API}/documents/{unknown}/validation").status_code == 404
 
 

@@ -28,6 +28,9 @@ a person [corrects a value](api.md#correcting), the checks run again and use the
 A document is `needs_review` when any of its invoices is not `valid`, when its text was hard to read,
 or when no invoice was found.
 
+A person can [accept a finding](api.md#accepting-a-finding) as it is. It stays in the results, but no
+longer counts for the status.
+
 ## Checks on one invoice
 
 | Rule | Severity | Meaning |
@@ -100,7 +103,7 @@ All start with `/api/v1`.
 | Endpoint | Use |
 | --- | --- |
 | `GET /validations` | Results for every invoice. Filters: `document_id`, `status`. |
-| `GET /verifications` | Comparison reports. Filters: `document_id`, `other_document_id`, `kind`, `match_status`, `requires_review`. |
+| `GET /verifications` | Comparison reports. Filters: `document_id`, `other_document_id`, `kind`, `match_status`, `requires_review`, `invoice_id`. |
 | `GET /verifications/summary?document_a_id=...&document_b_id=...` | How two documents relate, and which invoices are in only one of them. |
 | `POST /documents/{id}/validation` | Checks a document again, for example after a setting changed. |
 
@@ -117,7 +120,7 @@ In `.env`, followed by `docker compose up --detach --wait`:
 ## Known limits
 
 - Discounts, shipping and rounding lines are not extracted, so an invoice with one of them is
-  reported as `total_mismatch` or `subtotal_mismatch`. Set the tolerance to `1` if suppliers round
+  reported as `total_mismatch` or `subtotal_mismatch`. A person can accept that. Set the tolerance to `1` if suppliers round
   totals to whole amounts.
 - The checks find amounts that do not fit together. They cannot see a wrong amount that still fits.
 - For each invoice at most 20 candidates by number and 20 by date and total are compared.

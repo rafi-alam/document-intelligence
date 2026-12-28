@@ -1,5 +1,6 @@
 """All tables. Importing this package registers them on Base.metadata."""
 
+from app.models.acceptance import FindingAcceptance
 from app.models.correction import Correction
 from app.models.document import Document, DocumentPage, ProcessingEvent, ProcessingJob
 from app.models.invoice import Extraction, ExtractionCall, Invoice, LineItem
@@ -13,6 +14,7 @@ __all__ = [
     "DocumentPage",
     "Extraction",
     "ExtractionCall",
+    "FindingAcceptance",
     "Invoice",
     "InvoiceValidation",
     "LineItem",

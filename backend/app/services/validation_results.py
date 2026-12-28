@@ -58,7 +58,9 @@ class ValidationResultService:
             _page(query, page, page_size)
             .order_by(Document.created_at.desc(), Document.id, Invoice.position)
             .options(
-                contains_eager(InvoiceValidation.invoice), selectinload(InvoiceValidation.findings)
+                contains_eager(InvoiceValidation.invoice),
+                selectinload(InvoiceValidation.findings),
+                selectinload(InvoiceValidation.acceptances),
             )
         )
         return [(row, filename) for row, filename in rows], self._count(query)
@@ -72,6 +74,7 @@ class ValidationResultService:
         kind: VerificationKind | None = None,
         match_status: MatchStatus | None = None,
         requires_review: bool | None = None,
+        invoice_id: uuid.UUID | None = None,
     ) -> tuple[list[tuple[Verification, str, str]], int]:
         """Newest first. Each comparison comes with the names of both files."""
         invoice_a, invoice_b = aliased(Invoice), aliased(Invoice)
@@ -95,6 +98,12 @@ class ValidationResultService:
         elif either := document_id or other_document_id:
             query = query.where(
                 or_(invoice_a.document_id == either, invoice_b.document_id == either)
+            )
+        if invoice_id is not None:
+            query = query.where(
+                or_(
+                    Verification.invoice_a_id == invoice_id, Verification.invoice_b_id == invoice_id
+                )
             )
         if kind is not None:
             query = query.where(Verification.kind == kind)

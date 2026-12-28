@@ -22,7 +22,7 @@ class ValidationNotAllowedError(Exception):
 
 
 class CorrectionsWouldBeLostError(Exception):
-    """Reading the document again replaces invoices that a person corrected."""
+    """Reading the document again replaces invoices that a person corrected or accepted."""
 
 
 class InvoiceNotFoundError(Exception):
@@ -37,6 +37,18 @@ class LineItemNotFoundError(Exception):
 
 class NothingToCorrectError(Exception):
     """Every given value is already the one in force."""
+
+
+class FindingNotFoundError(Exception):
+    """The checks ran again since, or the finding belongs to another invoice."""
+
+
+class AcceptanceNotFoundError(Exception):
+    pass
+
+
+class DocumentBusyError(Exception):
+    pass
 
 
 class FileMissingError(Exception):

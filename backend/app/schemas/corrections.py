@@ -125,3 +125,14 @@ class CorrectionOut(BaseModel):
             corrected_at=row.created_at,
             is_current=row.is_current,
         )
+
+
+class DocumentCorrectionOut(CorrectionOut):
+    invoice_position: int = Field(description="Order of the invoice in its document")
+
+    @classmethod
+    def from_document_row(
+        cls, row: Correction, line_item: int | None, invoice_position: int
+    ) -> Self:
+        correction = CorrectionOut.from_row(row, line_item)
+        return cls(**correction.model_dump(), invoice_position=invoice_position)

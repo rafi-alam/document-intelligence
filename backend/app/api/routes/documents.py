@@ -3,10 +3,17 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, File, Path, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
-from app.api.dependencies import DocumentServiceDep, SearchServiceDep, SettingsDep
+from app.api.dependencies import (
+    CorrectionServiceDep,
+    DocumentServiceDep,
+    SearchServiceDep,
+    SessionDep,
+    SettingsDep,
+    SheetServiceDep,
+)
 from app.api.routes.common import (
     NOT_FOUND,
     InvoiceFiltersDep,
@@ -18,14 +25,14 @@ from app.api.routes.common import (
 from app.core.errors import ApiError
 from app.models.enums import DocumentStatus, FileType
 from app.schemas.common import ErrorDetail, ErrorResponse, Paginated
+from app.schemas.corrections import DocumentCorrectionOut
 from app.schemas.documents import (
     DocumentDetail,
     DocumentSummary,
     EventOut,
-    ExtractionOut,
     FoundDocumentOut,
-    JobOut,
     PageOut,
+    SheetPageOut,
     UploadResponse,
     UploadResult,
 )
@@ -40,6 +47,7 @@ from app.services.errors import (
     ReprocessNotAllowedError,
     ValidationNotAllowedError,
 )
+from app.services.overviews import summarize_invoices
 from app.services.search import DocumentFilters
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -55,7 +63,8 @@ def _corrections_would_be_lost() -> ApiError:
     return ApiError(
         409,
         "corrections_would_be_lost",
-        "Invoices of this document were corrected by hand, and reading it again replaces them. "
+        "Values of this document were corrected or accepted by hand, and reading it again discards "
+        "that. "
         "To do it anyway, set discard_corrections to true.",
     )
 
@@ -110,6 +119,7 @@ def upload_documents(
 @router.get("", summary="List or search documents, newest first")
 def list_documents(
     service: SearchServiceDep,
+    session: SessionDep,
     invoice_filters: InvoiceFiltersDep,
     page: PageNumber = 1,
     page_size: PageSize = 20,
@@ -124,8 +134,9 @@ def list_documents(
     """
     filters = DocumentFilters(q, document_status, file_type)
     found, total = service.find_documents(page, page_size, filters, invoice_filters)
+    overviews = summarize_invoices(session, [item.document.id for item in found])
     return Paginated(
-        items=[FoundDocumentOut.from_result(item) for item in found],
+        items=[FoundDocumentOut.from_result(item, overviews[item.document.id]) for item in found],
         page=page,
         page_size=page_size,
         total=total,
@@ -133,17 +144,19 @@ def list_documents(
 
 
 @router.get("/{document_id}", summary="Status and details of a document", responses=NOT_FOUND)
-def get_document(document_id: uuid.UUID, service: DocumentServiceDep) -> DocumentDetail:
+def get_document(
+    document_id: uuid.UUID, service: DocumentServiceDep, session: SessionDep
+) -> DocumentDetail:
     try:
         document = service.get(document_id)
     except DocumentNotFoundError:
         raise document_not_found() from None
-    detail = DocumentDetail.model_validate(document)
-    if job := service.latest_job(document_id):
-        detail.latest_job = JobOut.model_validate(job)
-    if extraction := service.current_extraction(document_id):
-        detail.extraction = ExtractionOut.model_validate(extraction)
-    return detail
+    return DocumentDetail.from_rows(
+        document,
+        summarize_invoices(session, [document_id])[document_id],
+        service.latest_job(document_id),
+        service.current_extraction(document_id),
+    )
 
 
 @router.get(
@@ -152,7 +165,11 @@ def get_document(document_id: uuid.UUID, service: DocumentServiceDep) -> Documen
     response_class=FileResponse,
     responses=NOT_FOUND,
 )
-def get_document_file(document_id: uuid.UUID, service: DocumentServiceDep) -> FileResponse:
+def get_document_file(
+    document_id: uuid.UUID,
+    service: DocumentServiceDep,
+    download: Annotated[bool, Query(description="Save the file instead of showing it")] = False,
+) -> FileResponse:
     try:
         document = service.get(document_id)
         path = service.file_path(document)
@@ -160,7 +177,7 @@ def get_document_file(document_id: uuid.UUID, service: DocumentServiceDep) -> Fi
         raise document_not_found() from None
     except FileMissingError:
         raise ApiError(404, "file_missing", "The file of this document is gone.") from None
-    is_shown = document.mime_type in _SHOWN_IN_BROWSER
+    is_shown = document.mime_type in _SHOWN_IN_BROWSER and not download
     return FileResponse(
         path,
         media_type=document.mime_type,
@@ -188,6 +205,24 @@ def list_document_pages(
         page_size=page_size,
         total=total,
     )
+
+
+@router.get(
+    "/{document_id}/pages/{page_number}/invoices",
+    summary="Which rows of a sheet belong to which invoice",
+    responses=NOT_FOUND,
+)
+def describe_sheet_page(
+    document_id: uuid.UUID,
+    page_number: Annotated[int, Path(ge=1, le=1_000_000)],
+    service: SheetServiceDep,
+) -> SheetPageOut:
+    """For one block of rows of an Excel or CSV file, together with the titles of its columns and
+    the cells that need a check. For other pages, and for blocks without invoices, it is empty."""
+    try:
+        return SheetPageOut.model_validate(service.describe(document_id, page_number))
+    except DocumentNotFoundError:
+        raise document_not_found() from None
 
 
 @router.get(
@@ -274,6 +309,30 @@ def validate_document_invoices(
             "validation_not_allowed",
             "The document is still being processed, or its invoices were not found yet.",
         ) from None
+
+
+@router.get(
+    "/{document_id}/corrections",
+    summary="Every correction in a document, newest first",
+    responses=NOT_FOUND,
+)
+def list_document_corrections(
+    document_id: uuid.UUID,
+    service: CorrectionServiceDep,
+    page: PageNumber = 1,
+    page_size: PageSize = 20,
+) -> Paginated[DocumentCorrectionOut]:
+    """Also those of invoices that a later extraction replaced."""
+    try:
+        rows, total = service.document_history(document_id, page, page_size)
+    except DocumentNotFoundError:
+        raise document_not_found() from None
+    return Paginated(
+        items=[DocumentCorrectionOut.from_document_row(*row) for row in rows],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
 
 
 @router.get("/{document_id}/history", summary="Processing history", responses=NOT_FOUND)

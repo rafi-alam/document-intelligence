@@ -1,6 +1,6 @@
 # Use of AI in development
 
-The code, tests and documents for tasks 1 to 5 were written with Claude (Anthropic), working from
+The code, design, tests and documents for tasks 1 to 6 were written with Claude (Anthropic), working from
 the assignment text and from instructions given by the developer. The author should review them
 before submission.
 

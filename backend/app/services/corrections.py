@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.extraction.types import FieldValue
@@ -88,6 +88,27 @@ class CorrectionService:
             .order_by(Correction.created_at.desc())
         )
         return [(correction, position) for correction, position in rows]
+
+    def document_history(
+        self, document_id: uuid.UUID, page: int, page_size: int
+    ) -> tuple[list[tuple[Correction, int | None, int]], int]:
+        """Newest first, each with the positions of its line item and of its invoice."""
+        self._documents.get(document_id)
+        query = (
+            select(Correction, LineItem.position, Invoice.position)
+            .join(Invoice, Invoice.id == Correction.invoice_id)
+            .outerjoin(LineItem, LineItem.id == Correction.line_item_id)
+            .where(Invoice.document_id == document_id)
+        )
+        total = self._session.scalar(
+            query.with_only_columns(func.count(), maintain_column_froms=True)
+        )
+        rows = self._session.execute(
+            query.order_by(Correction.created_at.desc())
+            .limit(page_size)
+            .offset((page - 1) * page_size)
+        )
+        return [(correction, item, invoice) for correction, item, invoice in rows], total or 0
 
     def _apply(
         self, invoice: Invoice, item: LineItem | None, change: Change, reason: str | None

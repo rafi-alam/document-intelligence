@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans Variable", Arial, sans-serif;
+
+  --color-ink: #101b33;
+  --color-muted: #4d5b76;
+  --color-line: #d3dcee;
+  --color-line-strong: #a6b1c7;
+  --color-page: #f1f5fc;
+  --color-brand: #14295e;
+  --color-brand-dark: #0d1b3e;
+  --color-brand-soft: #dfe8fa;
+  /* Only for the Upload button, so that it stands out. */
+  --color-upload: #0e5a49;
+  --color-focus: #3d74d9;
+
+  --color-warn: #7a4b00;
+  --color-warn-soft: #ffedc2;
+  --color-error: #9c2318;
+  --color-error-soft: #fbe1dc;
+  --color-warn-row: #fff8e8;
+  --color-error-row: #fdf1ee;
+  --color-busy: #444e66;
+  --color-busy-soft: #e7eaf1;
+
+  /* Tables: the titles, and the row that is open. */
+  --color-head: #f7f9fe;
+  --color-chosen: #e9f0fd;
+
+  /* Where a value stands in the document. */
+  --color-mark: #ffe56b;
+  --color-mark-soft: #fff4b8;
+  --color-mark-line: #a58a00;
+
+  --shadow-float: 0 12px 32px rgb(20 41 94 / 0.14);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

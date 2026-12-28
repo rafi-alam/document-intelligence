@@ -19,7 +19,7 @@ docker compose exec api python -m app.cli enable-user guest
 | Role | May do |
 | --- | --- |
 | `editor` (default) | Everything |
-| `viewer` | Look and search, but not upload, correct or process again |
+| `viewer` | Look and search, but not upload, correct, accept or process again |
 
 All users see all documents.
 
@@ -43,16 +43,20 @@ blocked until the oldest of them is 15 minutes old.
 | `GET /documents` | List documents, and search by words |
 | `GET /search/semantic` | Search documents by meaning |
 | `GET /documents/{id}` | Status, progress and details |
-| `GET /documents/{id}/file` | The file as it was uploaded |
+| `GET /documents/{id}/file` | The file as it was uploaded. `download=true` saves it instead of showing it. |
 | `GET /documents/{id}/pages` | Text, page by page |
 | `GET /documents/{id}/invoices` | Invoices as structured data |
+| `GET /documents/{id}/pages/{page_number}/invoices` | For spreadsheets: the titles of the columns, the rows of each invoice, and the cells that need a check |
 | `GET /documents/{id}/history` | What happened to the document, and who asked for it |
+| `GET /documents/{id}/corrections` | Every correction in a document, newest first |
 | `POST /documents/{id}/reprocess` | Process a failed or doubtful document again |
 | `POST /documents/{id}/extraction` | Only find the invoices again |
 | `POST /documents/{id}/validation` | Only check the invoices again |
 | `GET /invoices`, `GET /invoices/{id}` | Search invoices, or read one |
 | `POST /invoices/{id}/corrections` | Correct or confirm values |
 | `GET /invoices/{id}/corrections` | Every correction of an invoice |
+| `POST /invoices/{id}/acceptances` | Accept findings as they are |
+| `DELETE /invoices/{id}/acceptances/{acceptance_id}` | Take that back |
 | `GET /validations`, `GET /verifications`, `GET /verifications/summary` | See [validation](validation.md) |
 | `GET /statistics` | Counts by status, pages waiting for semantic search, and processing times |
 | `GET /health`, `GET /health/live` | Whether the system runs |
@@ -75,6 +79,9 @@ Ask `GET /documents/{id}` until `status` is no longer `queued` or `processing`.
 The last three rows are about invoices, and one invoice has to fit all of them. `GET /invoices` takes
 the same three rows and returns the invoices themselves. With `q`, each document shows up to three
 pages with the text around the first word.
+
+Each document in a list has `invoices`: how many there are, their worst validation status, the first
+`problem`, and the main values if there is `only` one invoice.
 
 Example: <http://localhost:8000/api/v1/documents?q=invoice&date_from=2026-01-01>
 
@@ -109,9 +116,24 @@ POST /invoices/{id}/corrections
 The extracted value is never overwritten. The field then has the state `corrected`, and `correction`
 shows the extracted value, who changed it, when and why.
 
-Reading a document again creates new invoices without corrections. If a person corrected something,
-`reprocess` and `extraction` therefore refuse with `corrections_would_be_lost` until you add
+Reading a document again creates new invoices without corrections. If a person corrected or accepted
+something, `reprocess` and `extraction` therefore refuse with `corrections_would_be_lost` until you add
 `discard_corrections=true`. The old invoices and corrections stay in the database.
+
+## Accepting a finding
+
+Some findings are right and still no mistake: a discount, for example, makes the total differ from
+subtotal plus tax. A person can accept them:
+
+```json
+POST /invoices/{id}/acceptances
+{"finding_ids": ["..."], "reason": "A discount is included."}
+```
+
+The ids are in `findings` of `GET /validations`. An accepted finding stays in the list, with
+`acceptance` saying who accepted it, when and why, but no longer counts for the status of the invoice
+and the document. If the checks run again and say the same, it stays accepted. If a value in it has
+changed, it is a new finding and needs a new look. Both accepting and taking back are in the history.
 
 ## Answers
 
@@ -140,8 +162,6 @@ So do errors. `code` never changes, `message` is for people:
 ## Known limits
 
 - Line items can be corrected, but not added or removed.
-- A finding cannot be marked as accepted. An invoice with a discount, for example, stays `invalid`
-  although a person has seen that it is right.
 - Both kinds of search look at the text of the document, so they do not find corrected values. The
   filters do.
 - Only the first 200,000 characters of a page can be found with `q`.

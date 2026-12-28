@@ -59,11 +59,19 @@ def list_verifications(
     kind: VerificationKind | None = None,
     match_status: MatchStatus | None = None,
     requires_review: bool | None = None,
+    invoice_id: Annotated[uuid.UUID | None, Query(description="Only pairs with this one")] = None,
 ) -> Paginated[VerificationOut]:
     """PDF to PDF and PDF to Excel. Every new document is compared with all earlier ones."""
     try:
         rows, total = service.list_verifications(
-            page, page_size, document_id, other_document_id, kind, match_status, requires_review
+            page,
+            page_size,
+            document_id,
+            other_document_id,
+            kind,
+            match_status,
+            requires_review,
+            invoice_id,
         )
     except DocumentNotFoundError:
         raise document_not_found() from None

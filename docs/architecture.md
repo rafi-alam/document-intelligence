@@ -1,11 +1,13 @@
 # Architecture
 
 One backend codebase (a modular monolith) runs as three processes: the API, the worker and the
-scheduler. They share PostgreSQL and a folder of uploaded files.
+scheduler. They share PostgreSQL and a folder of uploaded files. The [web application](frontend.md) is
+a separate codebase that only talks to the API.
 
 ```mermaid
 flowchart LR
-    Client -->|upload, status, search, corrections| API
+    Web[Web server] -->|pages| Browser
+    Browser -->|upload, status, search, corrections| API
     API -->|file| Files[(Uploaded files)]
     API -->|document and job| DB[(PostgreSQL)]
     API -->|job id| Queue[(Redis)]
@@ -30,7 +32,8 @@ flowchart LR
 7. The document ends as `completed`, `needs_review` or `failed`.
 8. Beside all this, a separate job prepares the text for semantic search. See [search](search.md).
 9. A person can correct a value. Step 6 then runs again with the corrected value, and the extracted
-   one is kept. See [API](api.md).
+   one is kept. A person can also accept a finding as it is; then only the status changes. See
+   [API](api.md).
 
 ## How each format is read
 
@@ -84,6 +87,7 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 
 | Choice | Reason |
 | --- | --- |
+| Next.js, React, TypeScript, Tailwind CSS | The assignment's suggested stack. See [web application](frontend.md) for the libraries. |
 | FastAPI, SQLAlchemy, Alembic, PostgreSQL | The assignment's suggested stack. Alembic keeps database changes in order. |
 | Celery and Redis | Mature queue with scheduling and time limits. |
 | PyMuPDF | Fast on 1,000-page files, and repairs damaged ones. **Its licence is AGPL**, so a closed commercial product needs a paid licence or another library. |
@@ -107,7 +111,7 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
   10 attempts in 15 minutes for each user name.
 - The session cookie cannot be read by page scripts, and changes that other websites try to make with
   it are refused.
-- The history records who uploaded, corrected or processed something again.
+- The history records who uploaded, corrected, accepted or processed something again.
 - Files are checked by content, limited in size and stored under random names.
 - The request size limit applies while data is still arriving.
 - Zip bombs, oversized images and very long documents are refused.

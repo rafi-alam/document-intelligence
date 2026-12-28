@@ -13,11 +13,13 @@ from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.models import User
 from app.semantic.embedding import Embedder, LocalEmbedder
+from app.services.acceptances import AcceptanceService
 from app.services.authentication import AuthenticationService
 from app.services.corrections import CorrectionService
 from app.services.documents import DocumentService
 from app.services.search import SearchService
 from app.services.semantic_search import SemanticSearchService
+from app.services.sheets import SheetService
 from app.services.storage import FileStorage
 from app.services.validation_results import ValidationResultService
 from app.workers.queue import enqueue_job
@@ -72,6 +74,20 @@ def get_correction_service(
 
 
 CorrectionServiceDep = Annotated[CorrectionService, Depends(get_correction_service)]
+
+
+def get_acceptance_service(session: SessionDep, user: CurrentUser) -> AcceptanceService:
+    return AcceptanceService(session, user.id)
+
+
+AcceptanceServiceDep = Annotated[AcceptanceService, Depends(get_acceptance_service)]
+
+
+def get_sheet_service(session: SessionDep) -> SheetService:
+    return SheetService(session)
+
+
+SheetServiceDep = Annotated[SheetService, Depends(get_sheet_service)]
 
 
 def get_search_service(session: SessionDep) -> SearchService:

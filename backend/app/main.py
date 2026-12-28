@@ -29,10 +29,11 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_methods=["GET", "POST", "DELETE"],
+        # Range lets the web app open a page of a long PDF without loading all of it.
+        allow_headers=["Authorization", "Content-Type", "Range"],
         allow_credentials=True,
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "Accept-Ranges", "Content-Length", "Content-Range"],
     )
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
