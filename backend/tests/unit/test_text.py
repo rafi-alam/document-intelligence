@@ -22,6 +22,7 @@ def test_no_words_give_empty_text():
 
 def test_characters_the_database_rejects_are_removed():
     assert clean_text("A\x00B\x07\tC\ud800") == "AB\tC\ufffd"
+    assert clean_text("\x922,940.00 \u00a35") == "2,940.00 \u00a35"
     assert clean_json({"k\x00": ["v\x00", 1, None]}) == {"k": ["v", 1, None]}
 
 

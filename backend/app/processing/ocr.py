@@ -207,6 +207,16 @@ def _find_quarter_turn(gray: np.ndarray, options: ReaderOptions) -> int:
         return 0
 
 
+def _is_sideways(words: tuple[Word, ...]) -> bool:
+    """Tesseract can read text that runs up or down the page, but the rows are then lost.
+
+    Words of three or more letters are wider than tall, unless they stand on their side.
+    """
+    long_words = [word for word in words if len(word.text) >= 3]
+    upright = sum(word.x1 - word.x0 >= word.height for word in long_words)
+    return len(long_words) >= 5 and upright < len(long_words) / 2
+
+
 _TURNS = {
     90: cv2.ROTATE_90_CLOCKWISE,
     180: cv2.ROTATE_180,
@@ -223,14 +233,19 @@ def read_image(image: np.ndarray, options: ReaderOptions) -> tuple[OcrReading, f
     gray = _level(_upscale(_to_gray(image)))
     cleaned = _clean_up(gray)
     best = _read(gray, options)
-    if _is_good(best, unread := _unread_share(cleaned, best.words)):
+    is_sideways = _is_sideways(best.words)
+    if not is_sideways and _is_good(best, unread := _unread_share(cleaned, best.words)):
         return best, unread
 
-    if turn := _find_quarter_turn(gray, options):
-        gray = _level(cv2.rotate(gray, _TURNS[turn]))
-        cleaned = _clean_up(gray)
+    turn = _find_quarter_turn(gray, options)
+    if turn or is_sideways:
         # The first reading was of sideways or upside-down text, so it is not worth keeping.
-        best = _read(gray, options)
+        # Where the direction is unclear, both ways are tried.
+        turned = [_level(cv2.rotate(gray, _TURNS[t])) for t in ([turn] if turn else [90, 270])]
+        readings = [_read(image, options) for image in turned]
+        best = max(readings, key=lambda reading: reading.score)
+        gray = turned[readings.index(best)]
+        cleaned = _clean_up(gray)
         if _is_good(best, unread := _unread_share(cleaned, best.words)):
             return best, unread
 

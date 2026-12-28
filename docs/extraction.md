@@ -29,7 +29,7 @@ The model is not trusted with values, only with finding them.
 
 This proves that a value is printed in the document. It does not prove that the model chose the
 right one, for example the total and not the amount already paid. [Checking the sums](validation.md)
-and the evaluation (task 7) cover that.
+and the [evaluation](evaluation.md) cover that.
 
 ## What each field holds
 

@@ -44,6 +44,14 @@ def test_turned_scan_is_put_upright(tmp_path, turns):
     assert "INV-20417" in page.content
 
 
+@pytest.mark.parametrize("turns", [1, 3])
+def test_rows_of_a_sideways_page_stay_together(tmp_path, turns):
+    # With this little text the reading of the sideways page looks good by itself.
+    [page] = read(save_image(tmp_path / "a.png", np.rot90(invoice_image(), turns)))
+    assert "Invoice number\tINV-20417" in page.content
+    assert "Total\t1,437.50" in page.content
+
+
 def test_phone_photo_orientation_tag(tmp_path):
     path = tmp_path / "a.jpg"
     exif = Image.Exif()

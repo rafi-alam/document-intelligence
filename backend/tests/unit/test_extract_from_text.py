@@ -88,6 +88,18 @@ def test_values_that_are_not_printed_are_not_stored(name, invented):
     assert result.requires_review
 
 
+def test_an_amount_with_a_broken_currency_sign_is_kept_but_the_currency_is_not_guessed():
+    text = TEXT.replace("USD 1,437.50", "\u00a31,437.50")
+    broken = {**COMPLETE, "total": found("\x921,437.50", 9), "currency": found("\x92", 9)}
+    [result], _ = extract(invoices(invoice(**broken)), text=text)
+    assert (result.fields["total"].value, result.fields["total"].state) == (
+        Decimal("1437.50"),
+        "found",
+    )
+    assert (result.fields["currency"].value, result.fields["currency"].state) == (None, "uncertain")
+    assert result.requires_review
+
+
 def test_missing_and_unreadable_are_different():
     unreadable = {"status": "unreadable", "text": None, "line": 9}
     [result], _ = extract(

@@ -8,12 +8,12 @@ language model, checks them, and compares them with each other. The results are 
 | Task | State |
 | --- | --- |
 | 1. Document processing | Built |
-| 2. AI information extraction | Built; accuracy not measured yet (task 7) |
+| 2. AI information extraction | Built |
 | 3. Data validation | Built, with PDF to PDF and PDF to Excel comparison |
 | 4. Backend API | Built, with sign-in, search, manual corrections and reprocessing |
 | 5. Database and search | Built: keyword search, filters and semantic search |
 | 6. Frontend | Built: overview, upload, documents, review, corrections, comparisons, history and search |
-| 7. Testing and evaluation | Tests for tasks 1 to 6 exist; the evaluation is not started |
+| 7. Testing and evaluation | Built: automated tests and an evaluation on 54 labelled documents, with 98.7% of header fields correct ([results](docs/evaluation.md)) |
 
 The system listens only on your own computer. Before putting it on a network, add HTTPS in front of
 it.
@@ -90,6 +90,19 @@ own tests:
 docker compose run --rm --build web-checks
 ```
 
+What they cover is listed in [Automated tests](docs/testing.md).
+
+## Measure the accuracy
+
+This reads 54 made-up documents with the language model from `.env` and compares the results with the
+right answers. It takes about 10 minutes and uses about 60 of the free requests:
+
+```powershell
+docker compose exec api python -m evaluation
+```
+
+The report appears in `backend/evaluation/results`. See [Evaluation](docs/evaluation.md).
+
 ## Folder structure
 
 ```text
@@ -108,6 +121,7 @@ backend/
     verification/ matching and comparing two invoices
     workers/      background queue
     cli.py        managing users from the command line
+  evaluation/     test documents with right answers, and measuring; not part of the application
   migrations/     database changes, in order
   tests/
     unit/         readers, file checks, extraction, validation, comparison, vectors
@@ -120,7 +134,7 @@ frontend/
     api/          calls to the backend, and their types
     format/       amounts, dates and codes, written for people
   tests/          same folders as src
-docs/             architecture, API, web application, extraction, validation, search, database
+docs/             architecture, API, web application, extraction, validation, search, database, tests
 ```
 
 ## More
@@ -132,6 +146,8 @@ docs/             architecture, API, web application, extraction, validation, se
 - [How invoices are checked and compared](docs/validation.md)
 - [Search by words and by meaning](docs/search.md)
 - [Database](docs/database.md)
+- [Automated tests](docs/testing.md)
+- [Evaluation: accuracy and speed](docs/evaluation.md)
 - [Use of AI in development](docs/ai-disclosure.md)
 
 ## For developers

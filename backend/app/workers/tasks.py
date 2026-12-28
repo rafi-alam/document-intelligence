@@ -18,11 +18,12 @@ from app.workers.celery_app import celery_app
 from app.workers.queue import enqueue_job, queue_is_empty
 
 
-def _invoice_extraction() -> InvoiceExtractionService | None:
+def language_model() -> ChatApiClient | None:
+    """The model from the settings, or None without a key."""
     settings = get_settings()
     if not settings.llm_enabled:
         return None
-    client = ChatApiClient(
+    return ChatApiClient(
         base_url=settings.llm_base_url,
         api_key=settings.llm_api_key.get_secret_value().strip(),
         model=settings.llm_model,
@@ -30,7 +31,11 @@ def _invoice_extraction() -> InvoiceExtractionService | None:
         patience_seconds=settings.llm_patience_seconds,
         reasoning_effort=settings.llm_reasoning_effort,
     )
-    return InvoiceExtractionService(client, settings.llm_part_characters)
+
+
+def _invoice_extraction() -> InvoiceExtractionService | None:
+    client = language_model()
+    return client and InvoiceExtractionService(client, get_settings().llm_part_characters)
 
 
 @lru_cache

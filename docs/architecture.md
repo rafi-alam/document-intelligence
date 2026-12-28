@@ -50,7 +50,8 @@ Spreadsheets are stored in blocks of 500 rows.
 ### Poor scans
 
 Every page is straightened and, if small, enlarged. When the reading is unsure or incomplete, the
-page is turned upright, cleaned of shadows and speckle, and read again. The best reading is kept.
+page is turned upright, cleaned of shadows and speckle, and read again. The best reading is kept. A
+page whose words stand on their side is always turned, also when the reading looks sure.
 
 Confidence alone is not enough: in testing, a shadow hid a full column of amounts while the labels
 still scored 95%. So the reader also counts letter-sized marks outside the words it read, and
@@ -134,7 +135,7 @@ Raise `WORKER_CONCURRENCY` or `OCR_THREADS` on a bigger machine, or add workers 
 
 Measured on 2026-12-27 in Docker on Linux with 4 processor cores, using generated invoices and
 the default settings. Real documents are denser and vary more, so expect different numbers. The
-accuracy evaluation on labelled documents belongs to task 7.
+accuracy is in [evaluation](evaluation.md).
 
 | File | Time |
 | --- | --- |

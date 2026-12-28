@@ -66,7 +66,7 @@ Measured on 2026-12-27 on Linux with 4 processor cores, using generated invoices
 Quality was only checked on a small scale: 48 made-up invoices of 12 kinds and 24 questions, repeated
 with three sets of invoices. The first result was of the right kind for 23 of 24 questions each time.
 With one vector for a whole page it was 20 or 21. Real documents are more varied, so this is an
-indication and not the evaluation of task 7.
+indication and not part of the [evaluation](evaluation.md).
 
 ## Known limits
 

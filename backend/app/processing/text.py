@@ -8,8 +8,9 @@ from typing import Any
 
 # PostgreSQL cannot store NUL, and other control characters are only noise. So are invisible
 # spaces and soft hyphens, which would break searches for the words that contain them. The
-# zero-width joiners (200c, 200d) stay: Bengali and other scripts need them.
-_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u00ad\u200b\u2060\ufeff]")
+# zero-width joiners (200c, 200d) stay: Bengali and other scripts need them. A language model can
+# return one of \x80 to \x9f in place of a printed sign such as the pound.
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u200b\u2060\ufeff]")
 # Unpaired surrogates cannot be encoded as UTF-8.
 _SURROGATES = re.compile(r"[\ud800-\udfff]")
 

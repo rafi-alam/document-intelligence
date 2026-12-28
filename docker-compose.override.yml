@@ -17,13 +17,16 @@ services:
 
   api:
     <<: *development
+    volumes:
+      # Reports of "docker compose exec api python -m evaluation" appear in your folder.
+      - ./backend/evaluation/results:/srv/backend/evaluation/results
     # With "docker compose up --watch", edited files are copied in and the API reloads.
     develop:
       watch:
         - action: sync
           path: ./backend
           target: /srv/backend
-          ignore: [.venv/, "**/__pycache__/"]
+          ignore: [.venv/, evaluation/results/, "**/__pycache__/"]
         - action: rebuild
           path: ./backend/requirements.txt
 

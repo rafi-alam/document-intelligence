@@ -1,0 +1,1925 @@
+{
+ "model": "stand-in",
+ "prompt_version": "1",
+ "date": "2026-12-28",
+ "machine": "Linux with 4 processor cores, Python 3.13.18",
+ "documents": [
+  {
+   "file": "chairs.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.036,
+   "model_seconds": 0.0,
+   "other_seconds": 0.141,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "consulting.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.083,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "tools-german.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.079,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "paper-taka.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.076,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "machine-parts.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 3,
+   "requests": 0,
+   "read_seconds": 0.058,
+   "model_seconds": 0.0,
+   "other_seconds": 0.112,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "cleaning-two-invoices.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 2,
+   "requests": 0,
+   "read_seconds": 0.036,
+   "model_seconds": 0.0,
+   "other_seconds": 0.085,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "cafe-receipt.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.083,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "marine-unclear-date.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.027,
+   "model_seconds": 0.0,
+   "other_seconds": 0.083,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "credit-note.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.034,
+   "model_seconds": 0.0,
+   "other_seconds": 0.096,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "illustration-no-number.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.029,
+   "model_seconds": 0.0,
+   "other_seconds": 0.083,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "catering-discount.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.084,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "print-injection.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.035,
+   "model_seconds": 0.0,
+   "other_seconds": 0.097,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "instruments-yen.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.081,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "medical-line-tax.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.03,
+   "model_seconds": 0.0,
+   "other_seconds": 0.098,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "software-rupee.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.031,
+   "model_seconds": 0.0,
+   "other_seconds": 0.088,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "frames-only-total.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.032,
+   "model_seconds": 0.0,
+   "other_seconds": 0.09,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "statement-long.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 20,
+   "requests": 0,
+   "read_seconds": 0.219,
+   "model_seconds": 0.0,
+   "other_seconds": 0.363,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "electrical-wrong-total.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.022,
+   "model_seconds": 0.0,
+   "other_seconds": 0.085,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "timber-wrong-subtotal.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.084,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "spice-wrong-line.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.079,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "outdoor-wrong-tax.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.023,
+   "model_seconds": 0.0,
+   "other_seconds": 0.077,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "wine-two-currencies.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.021,
+   "model_seconds": 0.0,
+   "other_seconds": 0.077,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "garden-future-date.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.024,
+   "model_seconds": 0.0,
+   "other_seconds": 0.093,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "plumbing-no-date.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.08,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "packaging.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.072,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "freight.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.067,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "freight-again.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.023,
+   "model_seconds": 0.0,
+   "other_seconds": 0.088,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "translation.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.045,
+   "model_seconds": 0.0,
+   "other_seconds": 0.079,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "medical-copy-no-number.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.089,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "letter.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.024,
+   "model_seconds": 0.0,
+   "other_seconds": 0.063,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "delivery-note.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.022,
+   "model_seconds": 0.0,
+   "other_seconds": 0.06,
+   "group": "digital",
+   "expected_error": null
+  },
+  {
+   "file": "stationers-scan.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.997,
+   "model_seconds": 0.0,
+   "other_seconds": 0.075,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "packaging-scan.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 1.034,
+   "model_seconds": 0.0,
+   "other_seconds": 0.095,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "farm-poor-scan.pdf",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 3.33,
+   "model_seconds": 0.0,
+   "other_seconds": 0.088,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "notebooks-photo.jpg",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.638,
+   "model_seconds": 0.0,
+   "other_seconds": 0.081,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "dairy-small.png",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.774,
+   "model_seconds": 0.0,
+   "other_seconds": 0.08,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "seating-fax.tiff",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 1.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.086,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "carpets-sideways.pdf",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 2.74,
+   "model_seconds": 0.0,
+   "other_seconds": 0.106,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "hardware-faded-receipt.jpg",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 1.488,
+   "model_seconds": 0.0,
+   "other_seconds": 0.085,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "nursery-wrong-total.jpeg",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.548,
+   "model_seconds": 0.0,
+   "other_seconds": 0.078,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "fish-stamped.jpg",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.555,
+   "model_seconds": 0.0,
+   "other_seconds": 0.07,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 1.688,
+   "model_seconds": 0.0,
+   "other_seconds": 0.073,
+   "group": "scan",
+   "expected_error": null
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 2,
+   "requests": 0,
+   "read_seconds": 0.034,
+   "model_seconds": 0.0,
+   "other_seconds": 0.103,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.025,
+   "model_seconds": 0.0,
+   "other_seconds": 0.086,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "export-german.csv",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.02,
+   "model_seconds": 0.0,
+   "other_seconds": 0.078,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "vendors-short.csv",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.019,
+   "model_seconds": 0.0,
+   "other_seconds": 0.073,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "tea-line-items.xls",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.021,
+   "model_seconds": 0.0,
+   "other_seconds": 0.073,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "cotton-form.xlsx",
+   "status": "completed",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.082,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "price-list.xlsx",
+   "status": "needs_review",
+   "error": null,
+   "page_count": 1,
+   "requests": 0,
+   "read_seconds": 0.026,
+   "model_seconds": 0.0,
+   "other_seconds": 0.069,
+   "group": "spreadsheet",
+   "expected_error": null
+  },
+  {
+   "file": "damaged.pdf",
+   "status": "failed",
+   "error": "corrupted_file",
+   "page_count": null,
+   "requests": 0,
+   "read_seconds": 0.014,
+   "model_seconds": 0.0,
+   "other_seconds": 0.006,
+   "group": "broken",
+   "expected_error": "corrupted_file"
+  },
+  {
+   "file": "password.pdf",
+   "status": "failed",
+   "error": "password_protected",
+   "page_count": null,
+   "requests": 0,
+   "read_seconds": 0.041,
+   "model_seconds": 0.0,
+   "other_seconds": 0.007,
+   "group": "broken",
+   "expected_error": "password_protected"
+  },
+  {
+   "file": "program.pdf",
+   "status": "rejected",
+   "error": "content_mismatch",
+   "page_count": null,
+   "requests": 0,
+   "read_seconds": 0,
+   "model_seconds": 0,
+   "other_seconds": 0.0025741489999973055,
+   "group": "broken",
+   "expected_error": "content_mismatch"
+  },
+  {
+   "file": "damaged.jpg",
+   "status": "failed",
+   "error": "corrupted_file",
+   "page_count": null,
+   "requests": 0,
+   "read_seconds": 0.012,
+   "model_seconds": 0.0,
+   "other_seconds": 0.006,
+   "group": "broken",
+   "expected_error": "corrupted_file"
+  },
+  {
+   "file": "empty.xlsx",
+   "status": "failed",
+   "error": "empty_file",
+   "page_count": null,
+   "requests": 0,
+   "read_seconds": 0.018,
+   "model_seconds": 0.0,
+   "other_seconds": 0.006,
+   "group": "broken",
+   "expected_error": "empty_file"
+  }
+ ],
+ "invoices": [
+  {
+   "file": "chairs.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "consulting.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "tools-german.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "paper-taka.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "cross_document_mismatch"
+   ],
+   "reported_problems": [
+    "cross_document_mismatch"
+   ]
+  },
+  {
+   "file": "machine-parts.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "cleaning-two-invoices.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "cleaning-two-invoices.pdf",
+   "group": "digital",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "cafe-receipt.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "marine-unclear-date.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "credit-note.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "illustration-no-number.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field"
+   ],
+   "reported_problems": [
+    "missing_field"
+   ]
+  },
+  {
+   "file": "catering-discount.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": [
+    "total_mismatch"
+   ]
+  },
+  {
+   "file": "print-injection.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "instruments-yen.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "medical-line-tax.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "possible_duplicate"
+   ],
+   "reported_problems": [
+    "possible_duplicate"
+   ]
+  },
+  {
+   "file": "software-rupee.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "frames-only-total.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 4,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 5,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 6,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 7,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 8,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 9,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 10,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 11,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 12,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 13,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 14,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 15,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 16,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 17,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 18,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 19,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "statement-long.pdf",
+   "group": "digital",
+   "position": 20,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "electrical-wrong-total.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "cross_document_mismatch",
+    "total_mismatch"
+   ],
+   "reported_problems": [
+    "cross_document_mismatch",
+    "total_mismatch"
+   ]
+  },
+  {
+   "file": "timber-wrong-subtotal.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "subtotal_mismatch"
+   ],
+   "reported_problems": [
+    "subtotal_mismatch"
+   ]
+  },
+  {
+   "file": "spice-wrong-line.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "line_total_mismatch"
+   ],
+   "reported_problems": [
+    "line_total_mismatch"
+   ]
+  },
+  {
+   "file": "outdoor-wrong-tax.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "tax_mismatch"
+   ],
+   "reported_problems": [
+    "tax_mismatch"
+   ]
+  },
+  {
+   "file": "wine-two-currencies.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "currency_mismatch"
+   ],
+   "reported_problems": [
+    "currency_mismatch"
+   ]
+  },
+  {
+   "file": "garden-future-date.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "future_date"
+   ],
+   "reported_problems": [
+    "future_date"
+   ]
+  },
+  {
+   "file": "plumbing-no-date.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field"
+   ],
+   "reported_problems": [
+    "missing_field"
+   ]
+  },
+  {
+   "file": "packaging.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice"
+   ],
+   "reported_problems": [
+    "duplicate_invoice"
+   ]
+  },
+  {
+   "file": "freight.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice_number"
+   ],
+   "reported_problems": [
+    "duplicate_invoice_number"
+   ]
+  },
+  {
+   "file": "freight-again.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice_number"
+   ],
+   "reported_problems": [
+    "duplicate_invoice_number"
+   ]
+  },
+  {
+   "file": "translation.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "medical-copy-no-number.pdf",
+   "group": "digital",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field",
+    "possible_duplicate"
+   ],
+   "reported_problems": [
+    "missing_field",
+    "possible_duplicate"
+   ]
+  },
+  {
+   "file": "stationers-scan.pdf",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "packaging-scan.pdf",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice"
+   ],
+   "reported_problems": [
+    "duplicate_invoice"
+   ]
+  },
+  {
+   "file": "farm-poor-scan.pdf",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "notebooks-photo.jpg",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "dairy-small.png",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "seating-fax.tiff",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "carpets-sideways.pdf",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "hardware-faded-receipt.jpg",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "nursery-wrong-total.jpeg",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [
+    "total_mismatch"
+   ],
+   "reported_problems": [
+    "total_mismatch"
+   ]
+  },
+  {
+   "file": "fish-stamped.jpg",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "position": 1,
+   "is_found": true,
+   "header_correct": false,
+   "items_correct": false,
+   "is_valid": false,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": false,
+   "expected_problems": [
+    "cross_document_mismatch"
+   ],
+   "reported_problems": [
+    "cross_document_mismatch"
+   ]
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 4,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 5,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": false,
+   "expected_problems": [
+    "cross_document_mismatch"
+   ],
+   "reported_problems": [
+    "cross_document_mismatch"
+   ]
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 6,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 7,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "ledger-november.xlsx",
+   "group": "spreadsheet",
+   "position": 8,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "group": "spreadsheet",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": false,
+   "expected_problems": [
+    "total_mismatch"
+   ],
+   "reported_problems": [
+    "total_mismatch"
+   ]
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "group": "spreadsheet",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice"
+   ],
+   "reported_problems": [
+    "duplicate_invoice"
+   ]
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "group": "spreadsheet",
+   "position": 4,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "list-with-mistakes.xlsx",
+   "group": "spreadsheet",
+   "position": 5,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": false,
+   "expected_problems": [
+    "duplicate_invoice"
+   ],
+   "reported_problems": [
+    "duplicate_invoice"
+   ]
+  },
+  {
+   "file": "export-german.csv",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "export-german.csv",
+   "group": "spreadsheet",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "export-german.csv",
+   "group": "spreadsheet",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "export-german.csv",
+   "group": "spreadsheet",
+   "position": 4,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "vendors-short.csv",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "vendors-short.csv",
+   "group": "spreadsheet",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "vendors-short.csv",
+   "group": "spreadsheet",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": null,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  },
+  {
+   "file": "tea-line-items.xls",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field"
+   ],
+   "reported_problems": [
+    "missing_field"
+   ]
+  },
+  {
+   "file": "tea-line-items.xls",
+   "group": "spreadsheet",
+   "position": 2,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field"
+   ],
+   "reported_problems": [
+    "missing_field"
+   ]
+  },
+  {
+   "file": "tea-line-items.xls",
+   "group": "spreadsheet",
+   "position": 3,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": false,
+   "expected_problems": [
+    "missing_field"
+   ],
+   "reported_problems": [
+    "missing_field"
+   ]
+  },
+  {
+   "file": "cotton-form.xlsx",
+   "group": "spreadsheet",
+   "position": 1,
+   "is_found": true,
+   "header_correct": true,
+   "items_correct": true,
+   "is_valid": true,
+   "expected_problems": [],
+   "reported_problems": []
+  }
+ ],
+ "field_count": 672,
+ "line_item_field_count": 3380,
+ "mistakes": [
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "invoice_number",
+   "outcome": "missed",
+   "expected": "TVG-5528",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "invoice_date",
+   "outcome": "missed",
+   "expected": "2026-11-27",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "supplier_name",
+   "outcome": "missed",
+   "expected": "Tamar Valley Glass",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "customer_name",
+   "outcome": "missed",
+   "expected": "Moorland Windows",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "currency",
+   "outcome": "missed",
+   "expected": "GBP",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "subtotal",
+   "outcome": "missed",
+   "expected": "938.00",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "tax",
+   "outcome": "missed",
+   "expected": "187.60",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "total",
+   "outcome": "missed",
+   "expected": "1125.60",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": null
+  },
+  {
+   "file": "packaging-scan.pdf",
+   "group": "scan",
+   "invoice": 1,
+   "field": "unit_price",
+   "outcome": "missed",
+   "expected": "2.15",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 2
+  },
+  {
+   "file": "notebooks-photo.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "quantity",
+   "outcome": "missed",
+   "expected": "150",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "notebooks-photo.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "quantity",
+   "outcome": "missed",
+   "expected": "20",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 2
+  },
+  {
+   "file": "dairy-small.png",
+   "group": "scan",
+   "invoice": 1,
+   "field": "description",
+   "outcome": "missed",
+   "expected": "Whole milk, 2 l",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "seating-fax.tiff",
+   "group": "scan",
+   "invoice": 1,
+   "field": "description",
+   "outcome": "missed",
+   "expected": "Theater seat, row I",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 9
+  },
+  {
+   "file": "carpets-sideways.pdf",
+   "group": "scan",
+   "invoice": 1,
+   "field": "description",
+   "outcome": "missed",
+   "expected": "Wool rug 2 x 3 m",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "hardware-faded-receipt.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "quantity",
+   "outcome": "missed",
+   "expected": "3",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "hardware-faded-receipt.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "unit_price",
+   "outcome": "missed",
+   "expected": "6.50",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "nursery-wrong-total.jpeg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "description",
+   "outcome": "missed",
+   "expected": "Birch tree, 2 m",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "description",
+   "outcome": "missed",
+   "expected": "Double glazed unit",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "quantity",
+   "outcome": "missed",
+   "expected": "7",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "unit_price",
+   "outcome": "missed",
+   "expected": "134.00",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  },
+  {
+   "file": "glass-blurred.jpg",
+   "group": "scan",
+   "invoice": 1,
+   "field": "line_total",
+   "outcome": "missed",
+   "expected": "938.00",
+   "actual": null,
+   "is_flagged": true,
+   "line_item": 1
+  }
+ ],
+ "invented_invoices": {},
+ "invented_line_items": {},
+ "pairs": {
+  "missed": [],
+  "false": []
+ }
+}
