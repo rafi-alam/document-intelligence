@@ -15,15 +15,42 @@ language model, checks them, and compares them with each other. The results are 
 | 6. Frontend | Built: overview, upload, documents, review, corrections, comparisons, history and search |
 | 7. Testing and evaluation | Built: automated tests and an evaluation on 54 labelled documents, with 98.7% of header fields correct ([results](docs/evaluation.md)) |
 
+## Deliverables
+
+| Deliverable | Where |
+| --- | --- |
+| Source code | This repository: [`backend`](backend) and [`frontend`](frontend) |
+| Setup instructions | [Start it](#start-it-windows-powershell), below |
+| Architecture diagram | [Architecture](docs/architecture.md) |
+| Database schema | [Diagram and explanation](docs/database.md), and as code in [`backend/migrations`](backend/migrations/versions) |
+| Backend API | [API](docs/api.md), and <http://localhost:8000/docs> while the system runs |
+| Web application | [Web application](docs/frontend.md), and <http://localhost:3000> while the system runs |
+| PDF, image, Excel and CSV processing | [How each format is read](docs/architecture.md#how-each-format-is-read), code in [`backend/app/processing`](backend/app/processing) |
+| AI extraction, validation and comparison | [Extraction](docs/extraction.md), [validation and comparison](docs/validation.md) |
+| Automated tests and results | [Automated tests](docs/testing.md) |
+| Evaluation with measured results | [Evaluation](docs/evaluation.md), with the [full report](backend/evaluation/results/gemini-3.5-flash-lite/report.md) |
+| Recorded walkthrough | [Video](docs/walkthrough.mp4), with a [list of its parts](docs/walkthrough.md) |
+| AI prompts and disclosure | [Use of AI](docs/ai-disclosure.md) |
+
 The system listens only on your own computer. Before putting it on a network, add HTTPS in front of
 it.
 
 ## Start it (Windows PowerShell)
 
-You need Docker Desktop, and it must be running.
+You need [Git](https://git-scm.com/downloads) and
+[Docker Desktop](https://www.docker.com/products/docker-desktop/), and Docker Desktop must be running.
+Nothing else has to be installed. Get the code, and go into its folder:
 
 ```powershell
-cd "D:\Work - Personal\Projects\document-intelligence"
+git clone https://github.com/rafi-alam/document-intelligence.git
+cd document-intelligence
+```
+
+The repository is private, so Git asks you to sign in with an account that has access. If you received
+the code as a ZIP file, unpack it and go into that folder instead. All other commands are run from
+there too. On macOS and Linux they are the same, except `notepad`.
+
+```powershell
 Copy-Item .env.example .env
 notepad .env
 ```
@@ -42,7 +69,7 @@ docker compose up --build --detach --wait
 ```
 
 The first start downloads and builds everything, so it can take several minutes. Then create your
-user, once. It asks for a password of at least 12 characters. Nothing appears while you type it:
+user, once, with a name of your choice in place of `rafi`. It asks for a password of at least 12 characters. Nothing appears while you type it:
 
 ```powershell
 docker compose exec api python -m app.cli create-user rafi
@@ -50,7 +77,8 @@ docker compose exec api python -m app.cli create-user rafi
 
 Open <http://localhost:3000> and sign in. To try it:
 
-1. Choose **Upload** and drop some files, or choose them. Each shows its progress.
+1. Choose **Upload** and drop some files, or choose them. Each shows its progress. There are 54 test
+   documents in `backend/evaluation/dataset/files`.
 2. When a file is done, choose **Review** or **Open** beside it.
 3. Select a value to see where it is in the document. Correct what is wrong, or accept a problem as
    it is and say why.
@@ -134,7 +162,7 @@ frontend/
     api/          calls to the backend, and their types
     format/       amounts, dates and codes, written for people
   tests/          same folders as src
-docs/             architecture, API, web application, extraction, validation, search, database, tests
+docs/             architecture, API, web application, extraction, validation, search, database, tests, video
 ```
 
 ## More
